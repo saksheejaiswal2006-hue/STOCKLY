@@ -1,0 +1,117 @@
+import React, { useState, useEffect } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { Header, BottomNav } from './components/Navigation';
+import { Home } from './components/Home';
+import { Portfolio } from './components/Portfolio';
+import { IPOScreen } from './components/IPOScreen';
+import { Leaderboard } from './components/Leaderboard';
+import { StockDetail } from './components/StockDetail';
+import { Onboarding } from './components/Onboarding';
+import { Stock } from './types';
+
+import { AcademyScreen } from './components/Academy';
+import { Markets } from './components/Markets';
+import { OrdersScreen } from './components/OrdersScreen';
+import { WatchlistScreen } from './components/WatchlistScreen';
+import { SearchScreen } from './components/SearchScreen';
+import { NotificationsScreen } from './components/NotificationsScreen';
+import { ProfileScreen } from './components/ProfileScreen';
+import { AuthProvider, useAuth } from './services/AuthContext';
+import { signInWithGoogle } from './services/firebase';
+
+import { Screen } from './types';
+
+function AppContent() {
+  const { user, profile, loading: authLoading } = useAuth();
+  const [activeScreen, setActiveScreen] = useState<Screen>('ONBOARDING');
+  const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
+  const [prevScreen, setPrevScreen] = useState<Screen | null>(null);
+
+  useEffect(() => {
+    if (user && activeScreen === 'ONBOARDING') {
+      setActiveScreen('HOME');
+    }
+  }, [user, activeScreen]);
+
+  if (authLoading && activeScreen !== 'ONBOARDING') {
+    return <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
+      <div className="w-12 h-12 border-2 border-primary/20 border-t-primary rounded-full animate-spin shadow-[0_0_15px_rgba(0,255,65,0.2)]" />
+      <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] active:animate-pulse">Accessing Neural Link...</span>
+    </div>;
+  }
+
+  const handleNavigate = (screen: string) => {
+    setPrevScreen(activeScreen);
+    setActiveScreen(screen as Screen);
+    setSelectedStock(null);
+  };
+
+  const handleSelectStock = (stock: Stock) => {
+    setSelectedStock(stock);
+    setPrevScreen(activeScreen);
+    setActiveScreen('DETAIL');
+  };
+
+  const renderScreen = () => {
+    switch (activeScreen) {
+      case 'ONBOARDING':
+        return <Onboarding onComplete={() => setActiveScreen('HOME')} />;
+      case 'HOME':
+        return <Home onSelectStock={handleSelectStock} onNavigate={handleNavigate} />;
+      case 'MARKETS':
+        return <Markets onSelectStock={handleSelectStock} />;
+      case 'ORDERS':
+        return <OrdersScreen />;
+      case 'PORTFOLIO':
+        return <Portfolio />;
+      case 'WATCHLIST':
+        return <WatchlistScreen onSelectStock={handleSelectStock} />;
+      case 'IPO':
+        return <IPOScreen />;
+      case 'LEADERBOARD':
+        return <Leaderboard />;
+      case 'ACADEMY':
+        return <AcademyScreen />;
+      case 'SEARCH':
+        return <SearchScreen onClose={() => setActiveScreen(prevScreen || 'HOME')} onSelectStock={handleSelectStock} />;
+      case 'NOTIFICATIONS':
+        return <NotificationsScreen />;
+      case 'PROFILE':
+        return <ProfileScreen />;
+      case 'DETAIL':
+        return selectedStock ? (
+          <StockDetail stock={selectedStock} onBack={() => setActiveScreen(prevScreen || 'HOME')} />
+        ) : <Home onSelectStock={handleSelectStock} onNavigate={handleNavigate} />;
+      default:
+        return <Home onSelectStock={handleSelectStock} onNavigate={handleNavigate} />;
+    }
+  };
+
+  const hideChrome = activeScreen === 'DETAIL' || activeScreen === 'ONBOARDING' || activeScreen === 'SEARCH';
+
+  return (
+    <div className="min-h-screen bg-background text-on-surface selection:bg-primary-container selection:text-on-primary-container">
+      {!hideChrome && <Header onNavigate={handleNavigate} />}
+      
+      <main className={!hideChrome ? "pt-16 pb-24 md:pb-8" : ""}>
+        <AnimatePresence mode="wait">
+          <React.Fragment key={activeScreen + (selectedStock?.id || '')}>
+            {renderScreen()}
+          </React.Fragment>
+        </AnimatePresence>
+      </main>
+
+      {!hideChrome && (
+        <BottomNav activeItem={activeScreen} onNavigate={handleNavigate} />
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
+}

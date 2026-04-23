@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Grotesk", ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: #0A0A0A;
+  --color-surface: #121212;
+  --color-surface-dim: #131313;
+  --color-surface-bright: #393939;
+  --color-surface-container: #201f1f;
+  --color-surface-container-low: #1c1b1b;
+  --color-surface-container-high: #2a2a2a;
+  
+  --color-primary: #00FF41;
+  --color-primary-dim: rgba(0, 255, 65, 0.1);
+  --color-secondary: #2792ff;
+  --color-error: #FF3B30;
+  
+  --color-on-surface: #e5e2e1;
+  --color-on-surface-variant: #b9ccb2;
+  --color-outline: #2A2A2A;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-on-surface font-sans antialiased selection:bg-primary selection:text-black;
+  }
+}
+
+.data-mono {
+  @apply font-mono font-medium;
+}
+
+.glow-green {
+  text-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+}
+
+.glow-blue {
+  text-shadow: 0 0 10px rgba(39, 146, 255, 0.3);
+}
+
+.glass-header {
+  @apply bg-background/80 backdrop-blur-xl border-b border-outline;
+}
+
+.card-surface {
+  @apply bg-surface border border-outline rounded-lg transition-all duration-200;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}

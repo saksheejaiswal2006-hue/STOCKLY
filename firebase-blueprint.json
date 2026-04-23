@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user balance, statistics, and rank.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "balance": { "type": "number", "description": "Virtual balance for paper trading. Starts at 100,000." },
+        "totalProfit": { "type": "number" },
+        "rank": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "balance"]
+    },
+    "Holding": {
+      "title": "Stock Holding",
+      "description": "Represents a user's ownership of a particular stock.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "shares": { "type": "number" },
+        "avgPrice": { "type": "number" }
+      },
+      "required": ["userId", "symbol", "shares", "avgPrice"]
+    },
+    "Transaction": {
+      "title": "Transaction Log",
+      "description": "Record of a buy or sell operation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "type": { "type": "string", "enum": ["BUY", "SELL"] },
+        "shares": { "type": "number" },
+        "price": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "type", "shares", "price", "timestamp"]
+    },
+    "AcademyModule": {
+      "title": "Academy Module",
+      "description": "A group of lessons on a specific topic.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "tier": { "type": "integer" },
+        "icon": { "type": "string" }
+      },
+      "required": ["id", "title", "tier"]
+    },
+    "Lesson": {
+      "title": "Academy Lesson",
+      "description": "Individual lesson content.",
+      "type": "object",
+      "properties": {
+        "moduleId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "type": { "type": "string", "enum": ["ARTICLE", "VIDEO"] },
+        "duration": { "type": "integer", "description": "Reading time in minutes" }
+      },
+      "required": ["moduleId", "title", "content"]
+    },
+    "UserProgress": {
+      "title": "User Progress",
+      "description": "Tracks completed lessons and quiz scores.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "quizScore": { "type": "integer" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lessonId", "completed"]
+    },
+    "Notification": {
+      "title": "User Notification",
+      "description": "Alerts regarding orders, IPOs, or price changes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["ORDER", "IPO", "PRICE_ALERT", "SYSTEM"] },
+        "read": { "type": "boolean" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "type", "read"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and account settings."
+    },
+    "/users/{userId}/holdings/{symbol}": {
+      "schema": "Holding",
+      "description": "Individual stock holdings per user."
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Global transaction history log."
+    },
+    "/academy/{moduleId}": {
+      "schema": "AcademyModule",
+      "description": "Academy modules."
+    },
+    "/academy/{moduleId}/lessons/{lessonId}": {
+      "schema": "Lesson",
+      "description": "Lessons within a module."
+    },
+    "/progress/{progressId}": {
+      "schema": "UserProgress",
+      "description": "User learning progress tracking."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "User specific alerts and updates."
+    }
+  }
+}

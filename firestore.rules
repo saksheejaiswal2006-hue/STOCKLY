@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) 
+        && request.resource.data.uid == userId
+        && request.resource.data.balance == 100000;
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.balance >= 0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'totalProfit', 'rank', 'displayName']);
+    }
+
+    // --- Holdings ---
+    match /users/{userId}/holdings/{symbol} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.userId == userId
+        && request.resource.data.symbol == symbol
+        && request.resource.data.shares >= 0;
+      allow delete: if isOwner(userId);
+    }
+
+    // --- Transactions ---
+    match /transactions/{txId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() 
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.timestamp == request.time;
+    }
+
+    // --- Academy ---
+    match /academy/{moduleId} {
+      allow read: if isSignedIn();
+      match /lessons/{lessonId} {
+        allow read: if isSignedIn();
+      }
+    }
+
+    // --- Progress ---
+    match /progress/{progressId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid 
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // --- Notifications ---
+    match /notifications/{notifId} {
+      function isValidNotification(data) {
+        return data.userId is string && data.userId.size() <= 128
+          && data.title is string && data.title.size() <= 100
+          && data.message is string && data.message.size() <= 500
+          && data.type in ['ORDER', 'IPO', 'PRICE_ALERT', 'SYSTEM']
+          && data.read is bool;
+      }
+
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid
+        && isValidNotification(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
