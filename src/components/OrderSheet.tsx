@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, ArrowLeft, ChevronsRight, Loader2, Info, AlertCircle, Settings2, CheckCircle2 } from 'lucide-react';
 import { Stock, OrderType } from '../types';
 import { cn } from '../lib/utils';
-import { placeOrder } from '../services/tradeService';
+import { apiClient } from '../services/apiClient';
+import { useToast } from '../services/ToastContext';
 
 interface OrderSheetProps {
   stock: Stock;
@@ -12,6 +13,7 @@ interface OrderSheetProps {
 }
 
 export function OrderSheet({ stock, type, onClose }: OrderSheetProps) {
+  const { showSuccess, showError } = useToast();
   const [qty, setQty] = useState('1');
   const [orderType, setOrderType] = useState<OrderType>('MARKET');
   const [limitPrice, setLimitPrice] = useState(stock.price.toString());
@@ -33,17 +35,45 @@ export function OrderSheet({ stock, type, onClose }: OrderSheetProps) {
   const handleOrder = async () => {
     setExecuting(true);
     setError(null);
+    
     try {
-      await placeOrder({
-        symbol: stock.symbol,
-        type: type,
-        shares: parseInt(qty),
-        price: orderType === 'LIMIT' ? parseFloat(limitPrice) : stock.price
-      });
+      const quantity = parseInt(qty);
+      
+      // Validate quantity
+      if (isNaN(quantity) || quantity <= 0) {
+        throw new Error('Please enter a valid quantity');
+      }
+      
+      // Call appropriate API endpoint based on order type
+      const response = type === 'BUY' 
+        ? await apiClient.buyStock(stock.symbol, quantity)
+        : await apiClient.sellStock(stock.symbol, quantity);
+      
+      // Handle API error response
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      
+      // Show success state
       setSuccess(true);
+      
+      // Show toast notification
+      showSuccess(
+        `${type} Order Executed`,
+        `Successfully ${type === 'BUY' ? 'bought' : 'sold'} ${quantity} shares of ${stock.symbol}`
+      );
+      
+      // Close sheet after showing success message
       setTimeout(onClose, 2000);
     } catch (err: any) {
-      setError(err?.message || 'Transaction failed');
+      const errorMessage = err?.message || 'Transaction failed';
+      setError(errorMessage);
+      
+      // Show error toast
+      showError(
+        `${type} Order Failed`,
+        errorMessage
+      );
     } finally {
       setExecuting(false);
     }

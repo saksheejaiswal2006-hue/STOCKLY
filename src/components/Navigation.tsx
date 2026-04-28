@@ -19,7 +19,7 @@ import { Screen } from '../types';
 
 export function Header({ 
   onNavigate,
-  unreadCount = 2
+  unreadCount = 0
 }: { 
   onNavigate: (s: Screen) => void,
   unreadCount?: number

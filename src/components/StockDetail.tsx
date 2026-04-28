@@ -6,6 +6,7 @@ import { Stock } from '../types';
 import { cn } from '../lib/utils';
 import { OrderSheet } from './OrderSheet';
 import { AIPredictionCard } from './AIPrediction';
+import { usePrice } from '../services/PriceContext';
 
 // Mock Data Generator
 const generateChartData = (timeframe: string, basePrice: number) => {
@@ -61,6 +62,11 @@ export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => voi
   const [timeframe, setTimeframe] = useState('1D');
   const [legendData, setLegendData] = useState<{ open: number, high: number, low: number, close: number } | null>(null);
   const [currentCandles, setCurrentCandles] = useState<CandlestickData[]>([]);
+  
+  // Get live price data from PriceContext
+  const { getPrice, getPriceChange, connected, lastUpdate } = usePrice();
+  const currentPrice = getPrice(stock.symbol) ?? stock.price;
+  const priceChange = getPriceChange(stock.symbol, stock.price);
 
   useEffect(() => {
     if (!chartContainerRef.current) return;
@@ -183,11 +189,11 @@ export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => voi
     };
   }, []);
 
-  // Update data when timeframe changes
+  // Update data when timeframe changes or current price updates
   useEffect(() => {
     if (!candleSeriesRef.current || !volumeSeriesRef.current || !emaSeriesRef.current) return;
 
-    const { candles, volume } = generateChartData(timeframe, stock.price);
+    const { candles, volume } = generateChartData(timeframe, currentPrice);
     candleSeriesRef.current.setData(candles);
     volumeSeriesRef.current.setData(volume);
     setCurrentCandles(candles);
@@ -205,7 +211,7 @@ export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => voi
     if (chartRef.current) {
       chartRef.current.timeScale().fitContent();
     }
-  }, [timeframe, stock.price]);
+  }, [timeframe, currentPrice]);
 
   return (
     <motion.div 
@@ -239,19 +245,27 @@ export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => voi
         {/* Price Info */}
         <section className="space-y-1">
           <div className="flex items-baseline gap-2">
-            <h1 className="text-4xl font-bold tracking-tighter">₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</h1>
+            <h1 className="text-4xl font-bold tracking-tighter">₹{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</h1>
             <div className="flex items-center gap-1 font-mono text-sm">
-              <span className={cn("font-bold", stock.change >= 0 ? "text-primary" : "text-error")}>
-                {stock.change >= 0 ? '+' : ''}{stock.change}
+              <span className={cn("font-bold", priceChange.change >= 0 ? "text-primary" : "text-error")}>
+                {priceChange.change >= 0 ? '+' : ''}{priceChange.change}
               </span>
-              <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-bold", stock.change >= 0 ? "bg-primary/10 text-primary" : "bg-error/10 text-error")}>
-                ({stock.changePercent}%)
+              <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-bold", priceChange.change >= 0 ? "bg-primary/10 text-primary" : "bg-error/10 text-error")}>
+                ({priceChange.changePercent}%)
               </span>
             </div>
           </div>
           <div className="flex items-center gap-4 text-[10px] uppercase font-mono text-on-surface-variant tracking-widest font-bold">
-            <span className="flex items-center gap-1"><TrendingUp className="w-3 h-3" /> Today</span>
+            <span className="flex items-center gap-1">
+              <TrendingUp className="w-3 h-3" /> 
+              {connected ? 'Live' : 'Offline'}
+            </span>
             <span>Vol: {stock.volume || '1.2M'}</span>
+            {lastUpdate && (
+              <span className="text-[9px]">
+                Updated: {lastUpdate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </span>
+            )}
           </div>
         </section>
 
@@ -355,9 +369,9 @@ export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => voi
         {/* Stats Grid */}
         <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Open', value: '₹' + (stock.price - 2).toFixed(2), color: '#939393' },
-            { label: 'High', value: '₹' + (stock.price + 5).toFixed(2), color: '#00FF41' },
-            { label: 'Low', value: '₹' + (stock.price - 4).toFixed(2), color: '#FF3B30' },
+            { label: 'Open', value: '₹' + (currentPrice - 2).toFixed(2), color: '#939393' },
+            { label: 'High', value: '₹' + (currentPrice + 5).toFixed(2), color: '#00FF41' },
+            { label: 'Low', value: '₹' + (currentPrice - 4).toFixed(2), color: '#FF3B30' },
             { label: 'Volume', value: stock.volume || '1.2M', color: '#939393' },
             { label: 'Mkt Cap', value: stock.marketCap || '₹10.2T', colSpan: 2 },
             { label: 'P/E Ratio', value: stock.peRatio || '24.5', colSpan: 2 },

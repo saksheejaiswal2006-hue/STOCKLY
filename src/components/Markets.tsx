@@ -1,15 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { TrendingUp, TrendingDown, Activity, Globe, Zap, BarChart2, Search } from 'lucide-react';
+import { TrendingUp, TrendingDown, Activity, Globe, Zap, BarChart2, Search, Wifi, WifiOff } from 'lucide-react';
 import { STOCKS } from '../constants';
 import { cn } from '../lib/utils';
 import { Stock } from '../types';
+import { usePrice } from '../services/PriceContext';
 
 export function Markets({ onSelectStock }: { onSelectStock: (stock: Stock) => void }) {
   const [tab, setTab] = useState<'GAINERS' | 'LOSERS' | 'VOLUME' | 'SECTORS'>('GAINERS');
+  const { prices, connected, getPrice, getPriceChange } = usePrice();
   
-  const gainers = [...STOCKS].filter(Boolean).sort((a, b) => b.changePercent - a.changePercent).slice(0, 10);
-  const losers = [...STOCKS].filter(Boolean).sort((a, b) => a.changePercent - b.changePercent).slice(0, 10);
+  // Enrich stocks with real-time prices and calculate changes
+  const enrichedStocks = useMemo(() => {
+    return STOCKS.map(stock => {
+      const currentPrice = getPrice(stock.symbol);
+      if (!currentPrice) {
+        // If no real-time price available, use base price from constants
+        return stock;
+      }
+      
+      // Calculate price change based on base price from constants
+      const { change, changePercent } = getPriceChange(stock.symbol, stock.price);
+      
+      return {
+        ...stock,
+        price: currentPrice,
+        change,
+        changePercent,
+      };
+    });
+  }, [prices, getPrice, getPriceChange]);
+  
+  const gainers = [...enrichedStocks].filter(Boolean).sort((a, b) => b.changePercent - a.changePercent).slice(0, 10);
+  const losers = [...enrichedStocks].filter(Boolean).sort((a, b) => a.changePercent - b.changePercent).slice(0, 10);
 
   return (
     <motion.div 
@@ -18,6 +41,23 @@ export function Markets({ onSelectStock }: { onSelectStock: (stock: Stock) => vo
       className="pb-32"
     >
       <div className="p-4 space-y-6">
+        {/* Connection Status Indicator */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {connected ? (
+              <>
+                <Wifi className="w-4 h-4 text-primary" />
+                <span className="text-xs font-mono text-primary">Live Market Data</span>
+              </>
+            ) : (
+              <>
+                <WifiOff className="w-4 h-4 text-error" />
+                <span className="text-xs font-mono text-error">Connecting...</span>
+              </>
+            )}
+          </div>
+        </div>
+
         {/* Global Market Status */}
         <section className="flex gap-3 overflow-x-auto pb-4 no-scrollbar -mx-4 px-4">
           {[

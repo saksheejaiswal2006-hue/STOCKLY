@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { TrendingUp, ArrowUp, ArrowDown, ListFilter, SortAsc, Loader2 } from 'lucide-react';
+import { TrendingUp, ArrowUp, ArrowDown, ListFilter, SortAsc, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { AreaChart, Area, ResponsiveContainer, YAxis, CartesianGrid } from 'recharts';
 import { useAuth } from '../services/AuthContext';
+import { apiClient, PortfolioData } from '../services/apiClient';
+import { usePrice } from '../services/PriceContext';
 
 const CHART_DATA = [
   { time: 'Jan', value: 80000 },
@@ -15,16 +17,115 @@ const CHART_DATA = [
 ];
 
 export function Portfolio() {
-  const { profile, holdings, loading } = useAuth();
-  
-  if (loading) return <div className="p-8 text-center flex flex-col items-center gap-4">
-    <Loader2 className="w-8 h-8 animate-spin text-primary" />
-    <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Accessing Ledger...</span>
-  </div>;
+  const { user } = useAuth();
+  const { getPrice } = usePrice();
+  const [portfolioData, setPortfolioData] = useState<PortfolioData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const currentPortfolioValue = holdings.reduce((acc, h) => acc + (h.shares * 2845.20), 0); 
-  const totalInvestment = holdings.reduce((acc, h) => acc + (h.shares * h.avgPrice), 0);
-  const totalPnL = currentPortfolioValue - totalInvestment;
+  // Fetch portfolio data from backend on mount
+  useEffect(() => {
+    const fetchPortfolio = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+
+      const response = await apiClient.getPortfolio();
+      
+      if (response.error) {
+        setError(response.error);
+        setLoading(false);
+        return;
+      }
+
+      setPortfolioData(response.data || null);
+      setLoading(false);
+    };
+
+    fetchPortfolio();
+  }, [user]);
+
+  // Calculate real-time portfolio value using current prices from PriceContext
+  const calculateRealTimeValues = () => {
+    if (!portfolioData) {
+      return {
+        currentPortfolioValue: 0,
+        totalInvestment: 0,
+        totalPnL: 0,
+        balance: 0,
+        totalValue: 0
+      };
+    }
+
+    let currentPortfolioValue = 0;
+    let totalInvestment = 0;
+
+    // Calculate using real-time prices
+    portfolioData.holdings.forEach(holding => {
+      const currentPrice = getPrice(holding.symbol);
+      const price = currentPrice ?? holding.ltp; // Fallback to last traded price from backend
+      
+      currentPortfolioValue += holding.qty * price;
+      totalInvestment += holding.qty * holding.avgPrice;
+    });
+
+    const totalPnL = currentPortfolioValue - totalInvestment;
+    const totalValue = currentPortfolioValue + portfolioData.balance;
+
+    return {
+      currentPortfolioValue,
+      totalInvestment,
+      totalPnL,
+      balance: portfolioData.balance,
+      totalValue
+    };
+  };
+
+  const { currentPortfolioValue, totalInvestment, totalPnL, balance, totalValue } = calculateRealTimeValues();
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="p-8 text-center flex flex-col items-center gap-4">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Accessing Ledger...</span>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="p-8 text-center flex flex-col items-center gap-4">
+        <AlertCircle className="w-12 h-12 text-red-500" />
+        <div className="space-y-2">
+          <h3 className="font-mono text-sm font-bold text-on-surface">Failed to Load Portfolio</h3>
+          <p className="font-mono text-xs text-on-surface-variant">{error}</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="mt-4 px-4 py-2 bg-primary text-on-primary rounded-lg font-mono text-xs uppercase tracking-wider hover:bg-primary/90 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Not authenticated
+  if (!user) {
+    return (
+      <div className="p-8 text-center flex flex-col items-center gap-4">
+        <p className="font-mono text-sm text-on-surface-variant">Please sign in to view your portfolio</p>
+      </div>
+    );
+  }
+
+  const holdings = portfolioData?.holdings || [];
 
   return (
     <motion.div 
@@ -39,7 +140,7 @@ export function Portfolio() {
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
           <div className="text-[10px] font-mono text-primary uppercase tracking-[0.3em] mb-1">Portfolio Value</div>
           <div className="text-3xl md:text-4xl font-bold tracking-tighter mb-2 font-mono">
-            ₹{(currentPortfolioValue + (profile?.balance || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            ₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </div>
           <div className="font-mono text-primary flex items-center gap-1 glow-green text-sm font-bold">
             <ArrowUp className="w-3 h-3" />
@@ -53,7 +154,7 @@ export function Portfolio() {
         </div>
         <div className="card-surface p-4 flex flex-col gap-1">
           <span className="text-[10px] font-mono text-on-surface-variant uppercase tracking-widest">Balance</span>
-          <span className="font-mono text-lg font-bold text-secondary">₹{(profile?.balance || 0).toLocaleString('en-IN')}</span>
+          <span className="font-mono text-lg font-bold text-secondary">₹{balance.toLocaleString('en-IN')}</span>
         </div>
       </section>
 
@@ -102,27 +203,38 @@ export function Portfolio() {
         </div>
 
         <div className="space-y-2">
-          {holdings.map((holding, i) => (
-            <div key={i} className="card-surface p-4 flex justify-between items-center group hover:border-on-surface-variant transition-colors cursor-pointer">
-              <div className="flex gap-4 items-center">
-                <div className="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center border border-outline text-lg font-bold">
-                  {holding.symbol[0]}
+          {holdings.map((holding, i) => {
+            const currentPrice = getPrice(holding.symbol) ?? holding.ltp;
+            const holdingValue = holding.qty * currentPrice;
+            const holdingPnL = holdingValue - (holding.qty * holding.avgPrice);
+            const holdingPnLPercent = ((currentPrice - holding.avgPrice) / holding.avgPrice) * 100;
+            const isProfitable = holdingPnL >= 0;
+
+            return (
+              <div key={i} className="card-surface p-4 flex justify-between items-center group hover:border-on-surface-variant transition-colors cursor-pointer">
+                <div className="flex gap-4 items-center">
+                  <div className="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center border border-outline text-lg font-bold">
+                    {holding.symbol[0]}
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-mono font-bold text-primary mb-0.5">{holding.symbol}</span>
+                    <span className="text-[10px] text-on-surface-variant font-mono uppercase tracking-widest">
+                      {holding.qty} Shares · Avg. ₹{holding.avgPrice.toFixed(2)}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="font-mono font-bold text-primary mb-0.5">{holding.symbol}</span>
-                  <span className="text-[10px] text-on-surface-variant font-mono uppercase tracking-widest">
-                    {holding.shares} Shares · Avg. ₹{holding.avgPrice.toFixed(2)}
+                <div className="flex flex-col items-end">
+                  <span className="font-mono font-bold">₹{holdingValue.toLocaleString('en-IN')}</span>
+                  <span className={cn(
+                    "text-[10px] font-mono font-bold",
+                    isProfitable ? "text-primary" : "text-red-500"
+                  )}>
+                    {isProfitable ? '+' : ''}{holdingPnLPercent.toFixed(2)}%
                   </span>
                 </div>
               </div>
-              <div className="flex flex-col items-end">
-                <span className="font-mono font-bold">₹{(holding.shares * 2845.20).toLocaleString('en-IN')}</span>
-                <span className="text-[10px] text-primary font-mono font-bold">
-                  {((2845.20 - holding.avgPrice) / holding.avgPrice * 100).toFixed(2)}%
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           {holdings.length === 0 && (
             <div className="p-8 text-center card-surface border-dashed">
               <p className="text-sm text-on-surface-variant font-mono">No active holdings. Execute your first trade to begin.</p>

@@ -18,15 +18,29 @@ import { cn } from '../lib/utils';
 export function AIPredictionCard({ symbol, priceData }: { symbol: string, priceData: any[] }) {
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
 
   const handlePredict = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await getAIPrediction(symbol, priceData);
       setPrediction(res);
     } catch (err) {
-      console.error(err);
+      console.error('AI Prediction error:', err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to get prediction';
+      
+      // Handle rate limiting specifically
+      if (errorMessage.includes('rate limit') || errorMessage.includes('Too many requests')) {
+        setError('Rate limit reached. Please try again in a few minutes.');
+      } else if (errorMessage.includes('timeout')) {
+        setError('Request timed out. Please try again.');
+      } else if (errorMessage.includes('Unauthenticated')) {
+        setError('Please sign in to use AI predictions.');
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -78,6 +92,27 @@ export function AIPredictionCard({ symbol, priceData }: { symbol: string, priceD
               <p className="text-[10px] font-mono font-bold text-primary animate-pulse uppercase tracking-[0.2em]">Crunching Market Data...</p>
               <p className="text-[8px] font-mono text-on-surface-variant uppercase mt-1 tracking-widest leading-loose">Analyzing RSI + Volume Profiles</p>
             </div>
+          </motion.div>
+        ) : error ? (
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            className="py-8 flex flex-col items-center gap-4"
+          >
+            <div className="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center border border-error/20">
+              <AlertTriangle className="w-6 h-6 text-error" />
+            </div>
+            <div className="text-center space-y-2">
+              <p className="text-xs font-bold text-error uppercase tracking-widest">Prediction Failed</p>
+              <p className="text-[10px] text-on-surface-variant max-w-xs">{error}</p>
+            </div>
+            <button 
+              onClick={handlePredict}
+              className="px-4 py-2 bg-surface-container text-on-surface font-mono font-bold text-[10px] rounded-lg uppercase tracking-widest hover:bg-surface-container-high transition-all active:scale-95"
+            >
+              Try Again
+            </button>
           </motion.div>
         ) : prediction ? (
           <motion.div 

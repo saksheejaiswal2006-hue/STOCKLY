@@ -1,6 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
+import { apiClient } from './apiClient';
 
 export interface PredictionResult {
   growthProbability: number; // 0-100
@@ -9,33 +7,49 @@ export interface PredictionResult {
   reasoning: string;
 }
 
-export const getAIPrediction = async (symbol: string, priceData: any[]): Promise<PredictionResult> => {
-  const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
-    contents: `Analyze the following stock price data for ${symbol} and predict the probability of growth in the next session. 
-    Price data: ${JSON.stringify(priceData.slice(-30))}
-    
-    Provide your answer in the specified JSON format. 
-    - growthProbability should be a value from 0 to 100.
-    - confidenceScore should be a value from 0 to 100.
-    - riskLevel must be "Low", "Medium", or "High".
-    - reasoning should be a concise 2-sentence explanation of the technical pattern.`,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          growthProbability: { type: Type.NUMBER, description: "Probability of price increase (0-100)" },
-          confidenceScore: { type: Type.NUMBER, description: "System confidence (0-100)" },
-          riskLevel: { type: Type.STRING, enum: ["Low", "Medium", "High"] },
-          reasoning: { type: Type.STRING, description: "Technical explanation" }
-        },
-        required: ["growthProbability", "confidenceScore", "riskLevel", "reasoning"]
-      }
-    }
+// Cache for predictions to reduce API calls
+interface CacheEntry {
+  prediction: PredictionResult;
+  timestamp: number;
+}
+
+const predictionCache = new Map<string, CacheEntry>();
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+export const getAIPrediction = async (symbol: string, priceData?: any[]): Promise<PredictionResult> => {
+  // Check cache first
+  const cacheKey = symbol.toUpperCase();
+  const cached = predictionCache.get(cacheKey);
+  
+  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    return cached.prediction;
+  }
+
+  // Call backend API
+  const response = await apiClient.getPrediction(symbol, priceData);
+  
+  if (response.error) {
+    throw new Error(response.error);
+  }
+  
+  if (!response.data) {
+    throw new Error('No prediction data received');
+  }
+
+  // Cache the result
+  predictionCache.set(cacheKey, {
+    prediction: response.data,
+    timestamp: Date.now(),
   });
 
-  const text = response.text;
-  if (!text) throw new Error('AI failed to respond');
-  return JSON.parse(text.trim());
+  return response.data;
+};
+
+// Clear cache for a specific symbol
+export const clearPredictionCache = (symbol?: string) => {
+  if (symbol) {
+    predictionCache.delete(symbol.toUpperCase());
+  } else {
+    predictionCache.clear();
+  }
 };

@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   User, 
   Settings, 
@@ -13,17 +13,82 @@ import {
   Globe,
   Bell,
   Lock,
-  Headphones
+  Headphones,
+  AlertCircle,
+  Plus,
+  X,
+  TrendingUp,
+  TrendingDown,
+  Trash2
 } from 'lucide-react';
 import { useAuth } from '../services/AuthContext';
 import { auth } from '../services/firebase';
 import { cn } from '../lib/utils';
+import { 
+  getPriceAlerts, 
+  createPriceAlert, 
+  deletePriceAlert, 
+  subscribeToPriceAlerts 
+} from '../services/priceAlertService';
+import { PriceAlert, CreatePriceAlertRequest } from '../services/apiClient';
 
 export function ProfileScreen() {
   const { user, profile } = useAuth();
+  const [alerts, setAlerts] = useState<PriceAlert[]>([]);
+  const [showAlertForm, setShowAlertForm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Form state
+  const [formData, setFormData] = useState<CreatePriceAlertRequest>({
+    symbol: '',
+    targetPrice: 0,
+    condition: 'ABOVE',
+  });
+
+  // Subscribe to real-time price alerts
+  useEffect(() => {
+    if (!user?.uid) return;
+
+    const unsubscribe = subscribeToPriceAlerts(user.uid, (updatedAlerts) => {
+      setAlerts(updatedAlerts);
+    });
+
+    return () => unsubscribe();
+  }, [user?.uid]);
 
   const handleSignOut = () => {
     auth.signOut();
+  };
+
+  const handleCreateAlert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      await createPriceAlert({
+        symbol: formData.symbol.toUpperCase().trim(),
+        targetPrice: formData.targetPrice,
+        condition: formData.condition,
+      });
+
+      // Reset form
+      setFormData({ symbol: '', targetPrice: 0, condition: 'ABOVE' });
+      setShowAlertForm(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create alert');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteAlert = async (alertId: string) => {
+    try {
+      await deletePriceAlert(alertId);
+    } catch (err) {
+      console.error('Failed to delete alert:', err);
+    }
   };
 
   const sections = [
@@ -97,6 +162,179 @@ export function ProfileScreen() {
               <span className="text-[9px] font-mono text-secondary uppercase font-bold tracking-widest">Global Rank</span>
               <span className="text-xl font-bold font-mono tracking-tighter text-secondary">#142</span>
           </div>
+      </section>
+
+      {/* Price Alerts Section */}
+      <section className="mb-10 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[10px] font-mono font-bold text-on-surface-variant uppercase tracking-[0.3em] ml-1">
+            Price Alerts
+          </h3>
+          <button
+            onClick={() => setShowAlertForm(!showAlertForm)}
+            className="p-2 bg-primary/10 border border-primary/20 rounded-lg hover:bg-primary/20 transition-colors"
+          >
+            {showAlertForm ? (
+              <X className="w-4 h-4 text-primary" />
+            ) : (
+              <Plus className="w-4 h-4 text-primary" />
+            )}
+          </button>
+        </div>
+
+        {/* Alert Form */}
+        <AnimatePresence>
+          {showAlertForm && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <form onSubmit={handleCreateAlert} className="card-surface p-4 bg-surface-container-low/40 border-outline/20 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-mono font-bold text-on-surface-variant uppercase tracking-widest">
+                    Symbol
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.symbol}
+                    onChange={(e) => setFormData({ ...formData, symbol: e.target.value })}
+                    placeholder="e.g., RELIANCE"
+                    className="w-full px-4 py-3 bg-surface-container border border-outline/20 rounded-xl text-sm font-mono focus:outline-none focus:border-primary/50 transition-colors"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-mono font-bold text-on-surface-variant uppercase tracking-widest">
+                    Target Price
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={formData.targetPrice || ''}
+                    onChange={(e) => setFormData({ ...formData, targetPrice: parseFloat(e.target.value) || 0 })}
+                    placeholder="0.00"
+                    className="w-full px-4 py-3 bg-surface-container border border-outline/20 rounded-xl text-sm font-mono focus:outline-none focus:border-primary/50 transition-colors"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-mono font-bold text-on-surface-variant uppercase tracking-widest">
+                    Condition
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, condition: 'ABOVE' })}
+                      className={cn(
+                        "py-3 px-4 rounded-xl border font-mono text-xs font-bold uppercase tracking-wider transition-all",
+                        formData.condition === 'ABOVE'
+                          ? "bg-primary/20 border-primary/40 text-primary"
+                          : "bg-surface-container border-outline/20 text-on-surface-variant hover:bg-surface-container-high"
+                      )}
+                    >
+                      <TrendingUp className="w-4 h-4 inline mr-2" />
+                      Above
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, condition: 'BELOW' })}
+                      className={cn(
+                        "py-3 px-4 rounded-xl border font-mono text-xs font-bold uppercase tracking-wider transition-all",
+                        formData.condition === 'BELOW'
+                          ? "bg-error/20 border-error/40 text-error"
+                          : "bg-surface-container border-outline/20 text-on-surface-variant hover:bg-surface-container-high"
+                      )}
+                    >
+                      <TrendingDown className="w-4 h-4 inline mr-2" />
+                      Below
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <div className="p-3 bg-error/10 border border-error/20 rounded-xl flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-error flex-shrink-0" />
+                    <span className="text-xs text-error">{error}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 bg-primary text-on-primary font-mono font-bold uppercase tracking-widest rounded-xl hover:bg-primary/90 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Creating...' : 'Create Alert'}
+                </button>
+              </form>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Alerts List */}
+        <div className="card-surface bg-surface-container-low/20 overflow-hidden">
+          {alerts.length === 0 ? (
+            <div className="p-8 text-center">
+              <AlertCircle className="w-12 h-12 text-on-surface-variant/30 mx-auto mb-3" />
+              <p className="text-sm text-on-surface-variant">No price alerts set</p>
+              <p className="text-xs text-on-surface-variant/60 mt-1">Create an alert to get notified</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-outline/10">
+              {alerts.map((alert) => (
+                <motion.div
+                  key={alert.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  className={cn(
+                    "p-4 flex items-center justify-between group hover:bg-surface-container-low transition-colors",
+                    alert.triggered && "bg-primary/5"
+                  )}
+                >
+                  <div className="flex items-center gap-4 flex-1">
+                    <div className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center border",
+                      alert.triggered 
+                        ? "bg-primary/20 border-primary/40" 
+                        : alert.condition === 'ABOVE'
+                        ? "bg-surface-container border-primary/20"
+                        : "bg-surface-container border-error/20"
+                    )}>
+                      {alert.condition === 'ABOVE' ? (
+                        <TrendingUp className={cn("w-5 h-5", alert.triggered ? "text-primary" : "text-primary/60")} />
+                      ) : (
+                        <TrendingDown className={cn("w-5 h-5", alert.triggered ? "text-error" : "text-error/60")} />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-on-surface tracking-tight">{alert.symbol}</span>
+                        {alert.triggered && (
+                          <span className="text-[8px] font-mono font-black uppercase tracking-widest px-2 py-0.5 rounded bg-primary/20 border border-primary/30 text-primary">
+                            Triggered
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] font-mono text-on-surface-variant uppercase font-bold mt-0.5">
+                        {alert.condition} ₹{alert.targetPrice.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteAlert(alert.id)}
+                    className="p-2 bg-error/10 border border-error/20 rounded-lg hover:bg-error/20 transition-colors opacity-0 group-hover:opacity-100"
+                  >
+                    <Trash2 className="w-4 h-4 text-error" />
+                  </button>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Menu Sections */}
