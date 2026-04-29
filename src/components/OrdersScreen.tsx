@@ -12,18 +12,52 @@ import {
 } from 'lucide-react';
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
 import { db, auth } from '../services/firebase';
+import { useAuth } from '../services/AuthContext';
 import { Order, OrderStatus } from '../types';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 
-export function OrdersScreen() {
+export function OrdersScreen({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+  const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<OrderStatus | 'ALL'>('ALL');
 
   useEffect(() => {
-    const user = auth.currentUser;
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    if (user.uid === 'demo-user-shashwat') {
+      // Mock orders for demo mode
+      setOrders([
+        {
+          id: 'demo-1',
+          symbol: 'AAPL',
+          status: 'EXECUTED',
+          qty: 10,
+          filledQty: 10,
+          type: 'MARKET',
+          side: 'BUY',
+          price: 150.00,
+          timestamp: { toDate: () => new Date(Date.now() - 3600000) }
+        } as any,
+        {
+          id: 'demo-2',
+          symbol: 'TSLA',
+          status: 'EXECUTED',
+          qty: 5,
+          filledQty: 5,
+          type: 'MARKET',
+          side: 'BUY',
+          price: 200.00,
+          timestamp: { toDate: () => new Date(Date.now() - 7200000) }
+        } as any
+      ]);
+      setLoading(false);
+      return;
+    }
 
     const q = query(
       collection(db, 'transactions'),
@@ -46,7 +80,7 @@ export function OrdersScreen() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const filteredOrders = filter === 'ALL' ? orders : orders.filter(o => o.status === filter);
 
@@ -119,7 +153,12 @@ export function OrdersScreen() {
               <h3 className="font-bold text-on-surface">No Orders Found</h3>
               <p className="text-xs text-on-surface-variant mt-1">Your trading history is empty. Start by exploring the markets.</p>
             </div>
-            <button className="mt-4 px-6 py-2 bg-primary text-black font-mono font-bold text-[10px] rounded-lg uppercase tracking-widest glow-green transition-transform active:scale-95">Explore Stocks</button>
+            <button 
+              onClick={() => onNavigate?.('MARKETS')}
+              className="mt-4 px-6 py-2 bg-primary text-black font-mono font-bold text-[10px] rounded-lg uppercase tracking-widest glow-green transition-transform active:scale-95"
+            >
+              Explore Stocks
+            </button>
           </div>
         )}
       </div>

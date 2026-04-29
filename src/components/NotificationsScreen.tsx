@@ -16,14 +16,43 @@ import { db, auth } from '../services/firebase';
 import { Notification } from '../types';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
+import { useAuth } from '../services/AuthContext';
 
 export function NotificationsScreen() {
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const user = auth.currentUser;
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    if (user.uid === 'demo-user-shashwat') {
+      setNotifications([
+        {
+          id: 'notif-1',
+          type: 'SYSTEM',
+          title: 'Welcome to Stockly',
+          message: 'Your guest account is active. Explore the markets and test out trading features!',
+          read: false,
+          timestamp: { toDate: () => new Date() } as any,
+          userId: user.uid
+        },
+        {
+          id: 'notif-2',
+          type: 'TRADE',
+          title: 'Neural Link Connected',
+          message: 'The AI Prediction Engine is fully calibrated and ready to analyze market trends.',
+          read: false,
+          timestamp: { toDate: () => new Date(Date.now() - 3600000) } as any,
+          userId: user.uid
+        }
+      ]);
+      setLoading(false);
+      return;
+    }
 
     const q = query(
       collection(db, 'notifications'),
@@ -44,7 +73,7 @@ export function NotificationsScreen() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const markAsRead = async (id: string) => {
     await updateDoc(doc(db, 'notifications', id), { read: true });

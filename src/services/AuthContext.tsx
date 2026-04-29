@@ -9,26 +9,57 @@ interface AuthContextType {
   profile: UserProfile | null;
   holdings: Holding[];
   loading: boolean;
+  loginAsGuest: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   profile: null,
   holdings: [],
-  loading: true
+  loading: true,
+  loginAsGuest: () => {},
+  logout: async () => {}
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [isGuest, setIsGuest] = useState(localStorage.getItem('stockly_demo') === 'true');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const loginAsGuest = () => {
+    localStorage.setItem('stockly_demo', 'true');
+    setIsGuest(true);
+    // Force a mock user object that matches the User interface partially
+    setUser({ 
+      uid: 'demo-user-shashwat', 
+      displayName: 'Guest Trader', 
+      email: 'guest@stockly.io',
+      getIdToken: async () => 'demo-token' 
+    } as any);
+  };
+
+  const logout = async () => {
+    localStorage.removeItem('stockly_demo');
+    setIsGuest(false);
+    await auth.signOut();
+    setUser(null);
+  };
 
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
     let unsubHoldings: (() => void) | null = null;
 
+    // Handle initial guest state
+    if (isGuest && !user) {
+      loginAsGuest();
+    }
+
     const unsubscribeAuth = onAuthStateChanged(auth, async (u) => {
+      if (isGuest) return; // Ignore firebase auth changes if in guest mode
+
       // Clean up previous listeners if they exist
       if (unsubProfile) unsubProfile();
       if (unsubHoldings) unsubHoldings();
@@ -61,7 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (unsubProfile) unsubProfile();
       if (unsubHoldings) unsubHoldings();
     };
-  }, []);
+  }, [isGuest]);
 
   useEffect(() => {
     if (user !== undefined) {
@@ -71,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, profile, holdings, loading }}>
+    <AuthContext.Provider value={{ user, profile, holdings, loading, loginAsGuest, logout }}>
       {children}
     </AuthContext.Provider>
   );

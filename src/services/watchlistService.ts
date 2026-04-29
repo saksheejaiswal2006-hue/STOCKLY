@@ -47,6 +47,18 @@ export const subscribeToWatchlist = (
   userId: string,
   callback: (items: WatchlistItem[]) => void
 ): (() => void) => {
+  // Demo mode bypass
+  if (userId === 'demo-user-shashwat') {
+    const mockItems: WatchlistItem[] = [
+      { symbol: 'RELIANCE', addedAt: new Date() },
+      { symbol: 'INFY', addedAt: new Date() },
+      { symbol: 'TCS', addedAt: new Date() },
+      { symbol: 'HDFC', addedAt: new Date() },
+    ];
+    callback(mockItems);
+    return () => {}; // No-op unsubscribe
+  }
+
   const watchlistRef = collection(db, 'watchlists', userId, 'items');
   const q = query(watchlistRef, orderBy('addedAt', 'desc'));
 
@@ -70,8 +82,12 @@ export const subscribeToWatchlist = (
 };
 
 /**
- * Get current user ID from Firebase Auth
+ * Get current user ID from Firebase Auth or Demo Bypass
  */
 export const getCurrentUserId = (): string | null => {
+  // Check for demo token in local storage or use hardcoded if we are in demo mode
+  if (localStorage.getItem('auth_token') === 'demo-token') {
+    return 'demo-user-shashwat';
+  }
   return auth.currentUser?.uid || null;
 };

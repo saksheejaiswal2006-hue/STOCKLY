@@ -115,7 +115,7 @@ function AppContent() {
       case 'MARKETS':
         return <Markets onSelectStock={handleSelectStock} />;
       case 'ORDERS':
-        return <OrdersScreen />;
+        return <OrdersScreen onNavigate={handleNavigate} />;
       case 'PORTFOLIO':
         return <Portfolio />;
       case 'WATCHLIST':
@@ -125,7 +125,7 @@ function AppContent() {
       case 'LEADERBOARD':
         return <Leaderboard />;
       case 'ACADEMY':
-        return <AcademyScreen />;
+        return <AcademyScreen onNavigate={handleNavigate} />;
       case 'SEARCH':
         return <SearchScreen onClose={() => setActiveScreen(prevScreen || 'HOME')} onSelectStock={handleSelectStock} />;
       case 'NOTIFICATIONS':

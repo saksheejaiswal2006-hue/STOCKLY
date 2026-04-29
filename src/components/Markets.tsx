@@ -44,17 +44,22 @@ export function Markets({ onSelectStock }: { onSelectStock: (stock: Stock) => vo
         {/* Connection Status Indicator */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {connected ? (
-              <>
-                <Wifi className="w-4 h-4 text-primary" />
-                <span className="text-xs font-mono text-primary">Live Market Data</span>
-              </>
-            ) : (
-              <>
-                <WifiOff className="w-4 h-4 text-error" />
-                <span className="text-xs font-mono text-error">Connecting...</span>
-              </>
-            )}
+            {marketOpen ? (
+               <div className="flex items-center gap-2 px-3 py-1 bg-primary/10 border border-primary/20 rounded-full">
+                  <div className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse shadow-[0_0_10px_rgba(0,255,65,0.5)]" />
+                  <span className="text-[10px] font-mono font-bold text-primary uppercase tracking-widest">Market Open</span>
+               </div>
+             ) : (
+               <div className="flex items-center gap-2 px-3 py-1 bg-error/10 border border-error/20 rounded-full">
+                  <div className="w-1.5 h-1.5 bg-error rounded-full opacity-50" />
+                  <span className="text-[10px] font-mono font-bold text-error uppercase tracking-widest">Market Closed</span>
+               </div>
+             )}
+             
+             <div className="flex items-center gap-2 text-on-surface-variant/40">
+                {connected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+                <span className="text-[9px] font-mono uppercase tracking-widest">{connected ? 'Live Feed' : 'Offline'}</span>
+             </div>
           </div>
         </div>
 

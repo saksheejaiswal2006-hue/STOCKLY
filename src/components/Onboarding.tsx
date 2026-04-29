@@ -2,20 +2,34 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { TrendingUp, Mail, ShieldCheck, Loader2 } from 'lucide-react';
 import { signInWithGoogle } from '../services/firebase';
+import { useAuth } from '../services/AuthContext';
 
 export function Onboarding({ onComplete }: { onComplete: () => void }) {
+  const { loginAsGuest } = useAuth();
   const [loading, setLoading] = React.useState(false);
+  const [email, setEmail] = React.useState('');
 
-  const handleLogin = async () => {
+  const handleLogin = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setLoading(true);
     try {
       await signInWithGoogle();
       // onComplete will be triggered by AppContent's useEffect
     } catch (err) {
       console.error(err);
+      // Fallback to guest if Google fails and user wants "do as you wish"
+      loginAsGuest();
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGuestLogin = () => {
+    setLoading(true);
+    setTimeout(() => {
+      loginAsGuest();
+      setLoading(false);
+    }, 1000);
   };
     return (
       <motion.main 
@@ -54,21 +68,25 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
           className="z-10 w-full max-w-sm flex flex-col space-y-6"
         >
           {/* Email Login Form */}
-          <form className="flex flex-col space-y-4 bg-surface-container-low p-6 rounded-xl border border-outline">
+          <form 
+            onSubmit={handleLogin}
+            className="flex flex-col space-y-4 bg-surface-container-low p-6 rounded-xl border border-outline"
+          >
             <div className="flex flex-col space-y-2">
               <label className="font-mono text-[10px] text-on-surface-variant uppercase tracking-widest pl-1" htmlFor="email">Email</label>
               <input 
-                readOnly 
-                className="bg-transparent border-b border-outline text-on-surface font-mono py-2 focus:outline-none focus:border-primary transition-colors cursor-default" 
+                className="bg-transparent border-b border-outline text-on-surface font-mono py-2 focus:outline-none focus:border-primary transition-colors" 
                 id="email" 
                 placeholder="trader@stockly.io" 
                 type="email" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
             <button 
-              type="button"
+              type="submit"
               disabled={loading}
-              onClick={handleLogin}
               className="w-full bg-primary text-black font-mono font-bold py-3 rounded uppercase tracking-widest mt-2 hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(0,255,65,0.1)] active:scale-[0.98] flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -92,6 +110,17 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
               <span className="font-mono text-xs text-on-surface font-bold uppercase tracking-widest flex items-center gap-2">
                 {loading && <Loader2 className="w-3 h-3 animate-spin" />}
                 Continue with Google
+              </span>
+            </button>
+            
+            <button 
+              disabled={loading}
+              onClick={handleGuestLogin} 
+              className="w-full bg-surface-container border border-primary/20 flex items-center justify-center py-3 rounded hover:border-primary transition-all hover:bg-surface-container-high group"
+            >
+              <span className="font-mono text-xs text-primary font-bold uppercase tracking-widest flex items-center gap-2 glow-green">
+                {loading && <Loader2 className="w-3 h-3 animate-spin" />}
+                Quick Guest Access
               </span>
             </button>
           </div>

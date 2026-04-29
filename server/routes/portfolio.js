@@ -14,9 +14,10 @@ portfolioRouter.get('/', async (req, res, next) => {
 
     const enriched = holdings.map(h => {
       const ltp = getPrice(h.symbol) || h.avgPrice;
-      const value = +(ltp * h.qty).toFixed(2);
-      const pnl = +((ltp - h.avgPrice) * h.qty).toFixed(2);
-      return { ...h, ltp, value, pnl };
+      const qty = h.qty || h.shares || 0; // Support both just in case
+      const value = +(ltp * qty).toFixed(2);
+      const pnl = +((ltp - h.avgPrice) * qty).toFixed(2);
+      return { ...h, qty, ltp, value, pnl };
     });
 
     const portfolioValue = enriched.reduce((s, h) => s + h.value, 0);

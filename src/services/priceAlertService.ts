@@ -47,6 +47,16 @@ export const subscribeToPriceAlerts = (
   userId: string,
   callback: (alerts: PriceAlert[]) => void
 ): (() => void) => {
+  // Demo mode bypass
+  if (userId === 'demo-user-shashwat') {
+    const mockAlerts: PriceAlert[] = [
+      { id: 'a1', userId: 'demo-user-shashwat', symbol: 'RELIANCE', targetPrice: 3000, condition: 'ABOVE', triggered: true, createdAt: new Date() },
+      { id: 'a2', userId: 'demo-user-shashwat', symbol: 'TCS', targetPrice: 3300, condition: 'BELOW', triggered: false, createdAt: new Date() },
+    ];
+    callback(mockAlerts);
+    return () => {}; // No-op unsubscribe
+  }
+
   const q = query(
     collection(db, 'priceAlerts'),
     where('userId', '==', userId),

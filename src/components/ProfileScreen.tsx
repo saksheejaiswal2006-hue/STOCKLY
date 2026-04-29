@@ -33,7 +33,7 @@ import {
 import { PriceAlert, CreatePriceAlertRequest } from '../services/apiClient';
 
 export function ProfileScreen() {
-  const { user, profile } = useAuth();
+  const { user, profile, logout } = useAuth();
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [showAlertForm, setShowAlertForm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -57,8 +57,8 @@ export function ProfileScreen() {
     return () => unsubscribe();
   }, [user?.uid]);
 
-  const handleSignOut = () => {
-    auth.signOut();
+  const handleSignOut = async () => {
+    await logout();
   };
 
   const handleCreateAlert = async (e: React.FormEvent) => {

@@ -8,6 +8,7 @@ import { wsClient, PriceUpdate } from './wsClient';
 interface PriceContextType {
   prices: Record<string, number>;
   connected: boolean;
+  marketOpen: boolean;
   lastUpdate: Date | null;
   getPrice: (symbol: string) => number | null;
   getPriceChange: (symbol: string, basePrice: number) => {
@@ -29,23 +30,24 @@ const PriceContext = createContext<PriceContextType | null>(null);
 export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [connected, setConnected] = useState(false);
+  const [marketOpen, setMarketOpen] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
   useEffect(() => {
     // Subscribe to WebSocket price updates
     const unsubscribe = wsClient.subscribe((update: PriceUpdate) => {
-      if (update.type === 'snapshot') {
-        // Initial snapshot - replace all prices
-        console.log('Received price snapshot:', Object.keys(update.data).length, 'symbols');
-        setPrices(update.data);
-        setConnected(true);
-        setLastUpdate(new Date());
-      } else if (update.type === 'tick') {
-        // Price tick - update changed prices
+      if (update.type === 'snapshot' || update.type === 'tick') {
+        const { _marketOpen, ...priceData } = update.data as any;
+        
+        if (_marketOpen !== undefined) {
+          setMarketOpen(_marketOpen);
+        }
+        
         setPrices((prev) => ({
           ...prev,
-          ...update.data,
+          ...priceData,
         }));
+        
         setConnected(true);
         setLastUpdate(new Date());
       }
@@ -97,6 +99,7 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const value: PriceContextType = {
     prices,
     connected,
+    marketOpen,
     lastUpdate,
     getPrice,
     getPriceChange,

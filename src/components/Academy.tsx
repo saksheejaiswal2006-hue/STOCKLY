@@ -12,6 +12,7 @@ import {
   Video,
   Award,
   ArrowRight,
+  ArrowUpRight,
   TrendingUp,
   ShieldAlert
 } from 'lucide-react';
@@ -24,7 +25,7 @@ const MODULES: AcademyModule[] = [
     title: 'Introduction to Stock Markets',
     level: 'Beginner',
     description: 'Master the fundamental concepts of equity markets, exchanges (NSE/BSE), and how public companies work.',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', // Placeholder
+    videoUrl: 'https://www.youtube.com/embed/Xn7KWR9EOGQ', // User provided: Stock Market for Beginners
     quizzes: [
       { id: 'q1', topicId: 'bas-1', question: 'What is the primary role of a stock exchange?', options: ['Lending money', 'Platform for trading shares', 'Printing currency', 'Company management'], correctAnswer: 1 },
       { id: 'q2', topicId: 'bas-1', question: 'What does IPO stand for?', options: ['Investor Price Order', 'Integrated Public Office', 'Initial Public Offering', 'Internal Profit Option'], correctAnswer: 2 }
@@ -35,7 +36,7 @@ const MODULES: AcademyModule[] = [
     title: 'Candlestick Charting Basics',
     level: 'Intermediate',
     description: 'Learn to read price action, identify bullish/bearish markers, and understand OHLC data like a pro.',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    videoUrl: 'https://www.youtube.com/embed/miaGZZusRnE', // User provided: Candlestick Charting
     quizzes: [
       { id: 'q3', topicId: 'tech-1', question: 'What does a red candle indicate?', options: ['Price Up', 'Price Down', 'No Change', 'Market Closed'], correctAnswer: 1 }
     ]
@@ -45,14 +46,14 @@ const MODULES: AcademyModule[] = [
     title: 'Risk & Money Management',
     level: 'Advanced',
     description: 'The secret to professional trading: Position sizing, stop-loss strategy, and managing psychological bias.',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    videoUrl: 'https://www.youtube.com/embed/qN0-ltRAcV4', // User provided: Risk Management
     quizzes: [
       { id: 'q4', topicId: 'risk-1', question: 'What is a Stop-Loss?', options: ['Profit target', 'Automatic sell at loss limit', 'Market opening time', 'Dividend type'], correctAnswer: 1 }
     ]
   }
 ];
 
-export function AcademyScreen() {
+export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) => void }) {
   const [selectedModule, setSelectedModule] = useState<AcademyModule | null>(null);
   const [showQuiz, setShowQuiz] = useState(false);
   const [quizScore, setQuizScore] = useState<number | null>(null);
@@ -67,7 +68,7 @@ export function AcademyScreen() {
 
   const submitQuiz = () => {
     // Basic mock score calculation
-    setQuizScore(Math.floor(Math.random() * 100));
+    setQuizScore(Math.floor(Math.random() * 100) + 1);
   };
 
   if (selectedModule) {
@@ -85,18 +86,32 @@ export function AcademyScreen() {
         </header>
 
         <main className="pt-20 px-4 space-y-8">
-           {/* YouTube Integration */}
-           <div className="aspect-video w-full rounded-3xl overflow-hidden border border-outline/30 bg-black relative group">
-              <iframe 
-                className="w-full h-full"
-                src={selectedModule.videoUrl}
-                title="Learning Session"
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                allowFullScreen
-              ></iframe>
-              <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                 <Video className="w-12 h-12 text-primary glow-green" />
+           {/* YouTube Integration with Fallback */}
+           <div className="space-y-4">
+              <div className="aspect-video w-full rounded-3xl overflow-hidden border border-outline/30 bg-black relative group shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+                 <iframe 
+                   className="w-full h-full"
+                   src={selectedModule.videoUrl.replace('youtube.com', 'youtube-nocookie.com')}
+                   title="Learning Session"
+                   frameBorder="0"
+                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                   allowFullScreen
+                 ></iframe>
+              </div>
+              
+              <div className="flex items-center justify-between px-2">
+                 <div className="flex flex-col">
+                    <span className="text-[10px] font-mono text-on-surface-variant uppercase tracking-widest font-bold">Having trouble?</span>
+                    <span className="text-[8px] font-mono text-on-surface-variant/60 uppercase">Some videos may have embed restrictions</span>
+                 </div>
+                 <a 
+                   href={selectedModule.videoUrl.replace('embed/', 'watch?v=')}
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   className="px-4 py-2 bg-surface-container border border-outline/20 rounded-xl text-[10px] font-mono font-black text-primary uppercase tracking-widest flex items-center gap-2 hover:bg-surface-container-high transition-all active:scale-95"
+                 >
+                    Watch on YouTube <ArrowUpRight className="w-3.5 h-3.5" />
+                 </a>
               </div>
            </div>
 
@@ -146,6 +161,7 @@ export function AcademyScreen() {
                             {q.options.map((opt, optIdx) => (
                                <button 
                                  key={optIdx}
+                                 onClick={submitQuiz}
                                  className="p-3 bg-surface-container rounded-xl border border-outline/20 text-left text-[11px] font-medium hover:border-primary/50 transition-colors"
                                >
                                   {opt}
@@ -188,7 +204,7 @@ export function AcademyScreen() {
           <h1 className="text-2xl font-bold tracking-tighter">Trading Academy</h1>
           <span className="text-[10px] font-mono text-primary uppercase tracking-widest font-bold">Neural Education System</span>
         </div>
-        <div className="p-2.5 bg-surface-container rounded-xl border border-outline/20 relative">
+        <div onClick={() => onNavigate?.('LEADERBOARD')} className="p-2.5 bg-surface-container rounded-xl border border-outline/20 relative cursor-pointer active:scale-95 transition-transform">
           <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background animate-pulse" />
           <Trophy className="w-4 h-4 text-[#FF9500]" />
         </div>
@@ -256,7 +272,10 @@ export function AcademyScreen() {
          </div>
          <h4 className="text-[10px] font-mono font-black text-[#FF9500] uppercase tracking-[0.4em] mb-3">Daily Brain Hack</h4>
          <p className="text-xs font-bold leading-relaxed mb-4">Participate in today's rapid-fire trading quiz and climb the leaderboard.</p>
-         <button className="px-6 py-2 bg-[#FF9500] text-black font-mono font-black text-[9px] uppercase tracking-widest rounded-lg flex items-center gap-2 group">
+         <button 
+           onClick={() => onNavigate?.('LEADERBOARD')}
+           className="px-6 py-2 bg-[#FF9500] text-black font-mono font-black text-[9px] uppercase tracking-widest rounded-lg flex items-center gap-2 group active:scale-95 transition-transform"
+         >
             GO TO ARENA <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
          </button>
       </section>

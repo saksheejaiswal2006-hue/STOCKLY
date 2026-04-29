@@ -10,6 +10,13 @@ export const watchlistRouter = Router();
  */
 watchlistRouter.get('/', async (req, res, next) => {
   try {
+    if (req.uid === 'demo-user-shashwat') {
+      return res.json([
+        { symbol: 'AAPL', addedAt: new Date() },
+        { symbol: 'TSLA', addedAt: new Date() }
+      ]);
+    }
+
     const db = getDb();
     const watchlistRef = db.collection(`watchlists/${req.uid}/items`);
     const snapshot = await watchlistRef.get();
@@ -43,6 +50,10 @@ watchlistRouter.post('/', async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid symbol format' });
     }
 
+    if (req.uid === 'demo-user-shashwat') {
+      return res.json({ ok: true, symbol: normalizedSymbol });
+    }
+
     const db = getDb();
     const watchlistItemRef = db.doc(`watchlists/${req.uid}/items/${normalizedSymbol}`);
 
@@ -71,6 +82,10 @@ watchlistRouter.delete('/:symbol', async (req, res, next) => {
   try {
     const { symbol } = req.params;
     const normalizedSymbol = symbol.toUpperCase().trim();
+
+    if (req.uid === 'demo-user-shashwat') {
+      return res.json({ ok: true, symbol: normalizedSymbol });
+    }
 
     const db = getDb();
     const watchlistItemRef = db.doc(`watchlists/${req.uid}/items/${normalizedSymbol}`);

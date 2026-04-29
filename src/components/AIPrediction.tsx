@@ -59,7 +59,7 @@ export function AIPredictionCard({ symbol, priceData }: { symbol: string, priceD
           </div>
           <div>
             <h3 className="font-bold text-on-surface flex items-center gap-2">
-              Gemini AI Insights
+              AI Insights
               <span className="px-1.5 py-0.5 rounded text-[8px] bg-secondary/10 text-secondary border border-secondary/20 uppercase tracking-widest font-black">Beta</span>
             </h3>
             <p className="text-[10px] text-on-surface-variant font-mono uppercase tracking-widest">Neural Pattern Detection</p>

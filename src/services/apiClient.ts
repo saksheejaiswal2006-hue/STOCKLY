@@ -113,6 +113,11 @@ class ApiClient {
   }
 
   private async getAuthToken(): Promise<string | null> {
+    // Check for demo mode first
+    if (localStorage.getItem('stockly_demo') === 'true') {
+      return 'demo-token';
+    }
+
     const user = auth.currentUser;
     if (!user) return null;
     try {

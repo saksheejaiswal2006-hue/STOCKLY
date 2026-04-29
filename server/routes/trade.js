@@ -29,46 +29,53 @@ function handler(side) {
 }
 
 async function executeTrade(uid, symbol, side, qty, price) {
-  const db = getDb();
-  const walletRef = db.doc(`wallets/${uid}`);
-  const holdingRef = db.doc(`holdings/${uid}_${symbol}`);
   const cost = +(price * qty).toFixed(2);
 
+  if (uid === 'demo-user-shashwat') {
+    // Mock trade execution for demo user
+    return { ok: true, side, symbol, qty, price, cost, orderId: `demo-order-${Date.now()}` };
+  }
+
+  const db = getDb();
+  const userRef = db.doc(`users/${uid}`);
+  const holdingRef = db.doc(`users/${uid}/holdings/${symbol}`);
+
   return db.runTransaction(async (tx) => {
-    const [walletSnap, holdingSnap] = await Promise.all([
-      tx.get(walletRef),
+    const [userSnap, holdingSnap] = await Promise.all([
+      tx.get(userRef),
       tx.get(holdingRef),
     ]);
 
-    const wallet = walletSnap.data();
-    if (!wallet) throw Object.assign(new Error('Wallet not found'), { status: 404 });
+    const userData = userSnap.data();
+    if (!userData) throw Object.assign(new Error('User not found'), { status: 404 });
 
     const holding = holdingSnap.exists ? holdingSnap.data() : null;
 
     if (side === 'BUY') {
-      if (wallet.balance < cost) throw Object.assign(new Error('Insufficient balance'), { status: 400 });
+      if (userData.balance < cost) throw Object.assign(new Error('Insufficient balance'), { status: 400 });
 
-      const newQty = (holding?.qty || 0) + qty;
+      const newQty = (holding?.qty || holding?.shares || 0) + qty;
       const newAvg = holding
-        ? +((holding.avgPrice * holding.qty + price * qty) / newQty).toFixed(2)
+        ? +((holding.avgPrice * (holding.qty || holding.shares) + price * qty) / newQty).toFixed(2)
         : price;
 
-      tx.update(walletRef, { balance: +(wallet.balance - cost).toFixed(2) });
-      tx.set(holdingRef, { uid, symbol, qty: newQty, avgPrice: newAvg }, { merge: true });
+      tx.update(userRef, { balance: +(userData.balance - cost).toFixed(2) });
+      tx.set(holdingRef, { symbol, qty: newQty, avgPrice: newAvg, userId: uid }, { merge: true });
     } else {
-      if (!holding || holding.qty < qty) throw Object.assign(new Error('Insufficient shares'), { status: 400 });
+      const currentQty = holding?.qty || holding?.shares || 0;
+      if (!holding || currentQty < qty) throw Object.assign(new Error('Insufficient shares'), { status: 400 });
 
-      const newQty = holding.qty - qty;
-      tx.update(walletRef, { balance: +(wallet.balance + cost).toFixed(2) });
+      const newQty = currentQty - qty;
+      tx.update(userRef, { balance: +(userData.balance + cost).toFixed(2) });
 
       if (newQty === 0) tx.delete(holdingRef);
       else tx.update(holdingRef, { qty: newQty });
     }
 
-    const orderRef = db.collection('orders').doc();
+    const orderRef = db.collection('transactions').doc();
     tx.set(orderRef, {
-      uid, symbol, type: side, qty, price, cost,
-      ts: FieldValue.serverTimestamp(),
+      userId: uid, symbol, type: side, qty, price, cost,
+      timestamp: FieldValue.serverTimestamp(),
     });
 
     // Create notification after transaction (outside transaction to avoid conflicts)
