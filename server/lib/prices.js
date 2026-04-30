@@ -1,9 +1,10 @@
-import yahooFinance from 'yahoo-finance2';
+import YahooFinance from 'yahoo-finance2';
+const yahooFinance = new YahooFinance();
 
 const SYMBOL_MAP = {
   RELIANCE: 'RELIANCE.NS',
   TCS: 'TCS.NS',
-  HDFC: 'HDFCBANK.NS', // Correcting HDFC to HDFCBANK for NSE
+  HDFC: 'HDFCBANK.NS',
   INFY: 'INFY.NS',
   ICICI: 'ICICIBANK.NS',
   BHARTIARTL: 'BHARTIARTL.NS',
@@ -12,13 +13,25 @@ const SYMBOL_MAP = {
   WIPRO: 'WIPRO.NS',
   ITC: 'ITC.NS',
   LT: 'LT.NS',
+  ADANIENT: 'ADANIENT.NS',
+  KOTAKBANK: 'KOTAKBANK.NS',
+  AXISBANK: 'AXISBANK.NS',
+  ASIANPAINT: 'ASIANPAINT.NS',
+  MARUTI: 'MARUTI.NS',
+  SUNPHARMA: 'SUNPHARMA.NS',
+  TITAN: 'TITAN.NS',
+  ULTRACEMCO: 'ULTRACEMCO.NS',
+  HCLTECH: 'HCLTECH.NS',
 };
 
 const BASE_PRICES = {
   RELIANCE: 2845.20, TCS: 3420.75, HDFC: 1650.00,
   INFY: 1520.00, ICICI: 1050.25, BHARTIARTL: 1120.00,
   SBIN: 750.45, BAJFINANCE: 6800.00, WIPRO: 480.20,
-  ITC: 410.50, LT: 3200.00,
+  ITC: 410.50, LT: 3200.00, ADANIENT: 3100.00,
+  KOTAKBANK: 1750.00, AXISBANK: 1050.00, ASIANPAINT: 2900.00,
+  MARUTI: 11500.00, SUNPHARMA: 1500.00, TITAN: 3600.00,
+  ULTRACEMCO: 9800.00, HCLTECH: 1450.00,
 };
 
 let live = { ...BASE_PRICES };
@@ -93,7 +106,7 @@ export function getPrice(symbol) {
 }
 
 export function getAllPrices() {
-  return { ...live };
+  return { ...live, _marketOpen: isMarketOpen() };
 }
 
 export function getSymbols() {

@@ -16,6 +16,7 @@ import { WatchlistScreen } from './components/WatchlistScreen';
 import { SearchScreen } from './components/SearchScreen';
 import { NotificationsScreen } from './components/NotificationsScreen';
 import { ProfileScreen } from './components/ProfileScreen';
+import { AlertsScreen } from './components/AlertsScreen';
 import { AuthProvider, useAuth } from './services/AuthContext';
 import { PriceProvider } from './services/PriceContext';
 import { ToastProvider, useToast } from './services/ToastContext';
@@ -131,7 +132,9 @@ function AppContent() {
       case 'NOTIFICATIONS':
         return <NotificationsScreen />;
       case 'PROFILE':
-        return <ProfileScreen />;
+        return <ProfileScreen onNavigate={handleNavigate} />;
+      case 'ALERTS':
+        return <AlertsScreen />;
       case 'DETAIL':
         return selectedStock ? (
           <StockDetail stock={selectedStock} onBack={() => setActiveScreen(prevScreen || 'HOME')} />

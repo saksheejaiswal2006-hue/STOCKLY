@@ -91,6 +91,16 @@ export interface IPOItem {
   estSize?: string;
 }
 
+export interface StockMetadata {
+  symbol: string;
+  name: string;
+  sector: string;
+  marketCap: string;
+  peRatio: string;
+  market: string;
+  id: string;
+}
+
 export interface IPOApplication {
   id: string;
   ipoId: string;
@@ -183,6 +193,12 @@ class ApiClient {
 
   async getPrices(): Promise<ApiResponse<Record<string, number>>> {
     return this.request<Record<string, number>>('GET', '/market/prices', undefined, {
+      requiresAuth: false,
+    });
+  }
+
+  async getStocks(): Promise<ApiResponse<StockMetadata[]>> {
+    return this.request<StockMetadata[]>('GET', '/api/stocks', undefined, {
       requiresAuth: false,
     });
   }
@@ -285,6 +301,22 @@ class ApiClient {
 
   async applyForIPO(ipoId: string, lots: number): Promise<ApiResponse<IPOApplication>> {
     return this.request<IPOApplication>('POST', '/ipo/apply', { ipoId, lots });
+  }
+
+  // ==========================================================================
+  // Academy Endpoints
+  // ==========================================================================
+
+  async getAcademyModules(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('GET', '/api/academy', undefined, { requiresAuth: false });
+  }
+
+  async getAcademyProgress(): Promise<ApiResponse<string[]>> {
+    return this.request<string[]>('GET', '/api/academy/progress');
+  }
+
+  async completeModule(moduleId: string, score: number): Promise<ApiResponse<{ ok: boolean }>> {
+    return this.request('POST', '/api/academy/complete', { moduleId, score });
   }
 }
 

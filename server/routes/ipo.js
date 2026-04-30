@@ -68,23 +68,23 @@ ipoRouter.post('/apply', authMiddleware, async (req, res, next) => {
     // Using minInvest as the amount per lot (as per existing implementation)
     const amount = +(ipo.minInvest * lots).toFixed(2);
     
-    const walletRef = db.doc(`wallets/${req.uid}`);
+    const userRef = db.doc(`users/${req.uid}`);
 
     // Execute transaction: check balance, deduct amount, create application
     const result = await db.runTransaction(async (tx) => {
-      const walletSnap = await tx.get(walletRef);
-      const wallet = walletSnap.data();
+      const userSnap = await tx.get(userRef);
+      const user = userSnap.data();
       
-      if (!wallet) {
-        throw Object.assign(new Error('Wallet not found'), { status: 404 });
+      if (!user) {
+        throw Object.assign(new Error('User not found'), { status: 404 });
       }
       
-      if (wallet.balance < amount) {
+      if (user.balance < amount) {
         throw Object.assign(new Error('Insufficient balance'), { status: 400 });
       }
 
       // Deduct amount from user balance
-      tx.update(walletRef, { balance: +(wallet.balance - amount).toFixed(2) });
+      tx.update(userRef, { balance: +(user.balance - amount).toFixed(2) });
 
       // Create application document
       const appRef = db.collection('ipoApplications').doc();

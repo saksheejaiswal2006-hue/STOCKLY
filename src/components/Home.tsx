@@ -19,6 +19,7 @@ import { Stock } from '../types';
 import { cn } from '../lib/utils';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { useAuth } from '../services/AuthContext';
+import { usePrice } from '../services/PriceContext';
 
 function Sparkline({ color }: { color: string }) {
   const data = [
@@ -46,7 +47,23 @@ function Sparkline({ color }: { color: string }) {
 
 export function Home({ onSelectStock, onNavigate }: { onSelectStock: (stock: Stock) => void, onNavigate: (screen: any) => void }) {
   const { profile } = useAuth();
+  const { stocks, getPrice, getPriceChange, loading } = usePrice();
   
+  const displayStocks = stocks.slice(0, 6).map(meta => {
+    const currentPrice = getPrice(meta.symbol) || meta.price || 0;
+    const { change, changePercent } = getPriceChange(meta.symbol, meta.price || currentPrice);
+    return { ...meta, price: currentPrice, change, changePercent };
+  });
+
+  if (loading) {
+    return (
+      <div className="p-8 text-center flex flex-col items-center gap-4">
+        <Activity className="w-8 h-8 animate-spin text-primary" />
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Waking Up Systems...</span>
+      </div>
+    );
+  }
+
   return (
     <motion.div 
       initial={{ opacity: 0, y: 10 }}
@@ -123,12 +140,12 @@ export function Home({ onSelectStock, onNavigate }: { onSelectStock: (stock: Sto
           </button>
         </div>
         <div className="space-y-2">
-          {STOCKS.slice(0, 6).map((stock) => {
+          {displayStocks.map((stock) => {
             const isUp = stock.change >= 0;
             return (
               <div 
                 key={stock.id}
-                onClick={() => onSelectStock(stock)}
+                onClick={() => onSelectStock(stock as any)}
                 className="card-surface p-4 flex justify-between items-center bg-surface-container-low/30 hover:bg-surface-container-low/60 border-outline/20 cursor-pointer group active:scale-[0.99] transition-all"
               >
                 <div className="flex items-center gap-4">
@@ -140,7 +157,7 @@ export function Home({ onSelectStock, onNavigate }: { onSelectStock: (stock: Sto
                    </div>
                    <div>
                     <div className="text-lg font-bold text-on-surface tracking-tight group-hover:text-primary transition-colors">{stock.symbol}</div>
-                    <div className="text-[9px] text-on-surface-variant font-mono uppercase tracking-widest font-bold">{stock.market} / {stock.category || 'EQUITY'}</div>
+                    <div className="text-[9px] text-on-surface-variant font-mono uppercase tracking-widest font-bold">{stock.market} / {stock.sector || 'EQUITY'}</div>
                    </div>
                 </div>
                 

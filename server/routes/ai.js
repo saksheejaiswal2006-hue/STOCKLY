@@ -3,10 +3,10 @@ import { Router } from 'express';
 export const aiRouter = Router();
 
 const MODELS = [
-  'google/gemma-4-26b-a4b-it:free',
-  'google/gemma-4-31b-it:free',
-  'poolside/laguna-m.1:free',
-  'poolside/laguna-xs.2:free'
+  'google/gemma-2-9b-it:free',
+  'mistralai/mistral-7b-instruct:free',
+  'microsoft/phi-3-mini-128k-instruct:free',
+  'openchat/openchat-7b:free'
 ];
 
 aiRouter.post('/predict', async (req, res, next) => {

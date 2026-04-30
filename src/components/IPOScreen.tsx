@@ -1,15 +1,37 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Rocket, Calendar, Users, BarChart3, ChevronRight, Info, Search, Timer } from 'lucide-react';
-import { IPOS } from '../constants';
+import { Rocket, Calendar, Users, BarChart3, ChevronRight, Info, Search, Timer, Activity } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { IPOItem, apiClient } from '../services/apiClient';
 
 export function IPOScreen() {
   const [activeTab, setActiveTab] = useState<'OPEN' | 'UPCOMING'>('OPEN');
+  const [ipos, setIpos] = useState<IPOItem[]>([]);
+  const [loading, setLoading] = useState(true);
   
-  const filteredIPOs = IPOS.filter(ipo => 
+  useEffect(() => {
+    const fetchIPOs = async () => {
+      const response = await apiClient.getIPOs();
+      if (response.data) {
+        setIpos(response.data);
+      }
+      setLoading(false);
+    };
+    fetchIPOs();
+  }, []);
+
+  const filteredIPOs = ipos.filter(ipo => 
     activeTab === 'OPEN' ? ipo.status === 'OPEN' : ipo.status === 'UPCOMING'
   );
+
+  if (loading) {
+    return (
+      <div className="p-8 text-center flex flex-col items-center gap-4">
+        <Activity className="w-8 h-8 animate-spin text-primary" />
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Accessing IPO Vault...</span>
+      </div>
+    );
+  }
 
   return (
     <motion.div 
@@ -29,7 +51,7 @@ export function IPOScreen() {
       <section className="grid grid-cols-2 gap-3 h-24">
          <div className="card-surface bg-surface-container-low p-4 flex flex-col justify-center border-outline/20">
             <span className="text-[9px] font-mono text-on-surface-variant uppercase tracking-widest font-bold">Live IPOs</span>
-            <span className="text-2xl font-bold font-mono tracking-tighter text-primary">{IPOS.filter(i => i.status === 'OPEN').length}</span>
+            <span className="text-2xl font-bold font-mono tracking-tighter text-primary">{ipos.filter(i => i.status === 'OPEN').length}</span>
          </div>
          <div className="card-surface bg-surface-container-low p-4 flex flex-col justify-center border-outline/20">
             <span className="text-[9px] font-mono text-on-surface-variant uppercase tracking-widest font-bold">Total Raised</span>
@@ -40,8 +62,8 @@ export function IPOScreen() {
       {/* Tab Switcher */}
       <section className="flex bg-surface-container rounded-2xl p-1 border border-outline/20">
         {[
-          { id: 'OPEN', label: 'Ongoing', count: IPOS.filter(i => i.status === 'OPEN').length },
-          { id: 'UPCOMING', label: 'Upcoming', count: IPOS.filter(i => i.status === 'UPCOMING').length },
+          { id: 'OPEN', label: 'Ongoing', count: ipos.filter(i => i.status === 'OPEN').length },
+          { id: 'UPCOMING', label: 'Upcoming', count: ipos.filter(i => i.status === 'UPCOMING').length },
         ].map((tab) => (
           <button
             key={tab.id}

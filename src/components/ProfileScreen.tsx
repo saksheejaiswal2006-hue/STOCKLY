@@ -32,7 +32,7 @@ import {
 } from '../services/priceAlertService';
 import { PriceAlert, CreatePriceAlertRequest } from '../services/apiClient';
 
-export function ProfileScreen() {
+export function ProfileScreen({ onNavigate }: { onNavigate: (screen: any) => void }) {
   const { user, profile, logout } = useAuth();
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [showAlertForm, setShowAlertForm] = useState(false);
@@ -346,6 +346,11 @@ export function ProfileScreen() {
                 {section.items.map((item, i) => (
                   <button 
                     key={i}
+                    onClick={() => {
+                      if (item.label === 'Notification Settings') {
+                        onNavigate('ALERTS');
+                      }
+                    }}
                     className="w-full p-4 flex items-center justify-between group hover:bg-surface-container-low transition-colors"
                   >
                     <div className="flex items-center gap-4">

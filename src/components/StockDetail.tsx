@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Star, TrendingUp, Maximize2, Settings2, Share2 } from 'lucide-react';
+import { ArrowLeft, Star, TrendingUp, Maximize2, Settings2, Share2, Bell } from 'lucide-react';
 import { createChart, ColorType, IChartApi, ISeriesApi, CandlestickData, LineData, CandlestickSeries, LineSeries, HistogramSeries, HistogramData } from 'lightweight-charts';
 import { Stock } from '../types';
 import { cn } from '../lib/utils';
 import { OrderSheet } from './OrderSheet';
 import { AIPredictionCard } from './AIPrediction';
 import { usePrice } from '../services/PriceContext';
+import { CreateAlertModal } from './CreateAlertModal';
 
 // Mock Data Generator
 const generateChartData = (timeframe: string, basePrice: number) => {
@@ -53,6 +54,7 @@ const generateChartData = (timeframe: string, basePrice: number) => {
 
 export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => void }) {
   const [showOrder, setShowOrder] = useState<'BUY' | 'SELL' | null>(null);
+  const [showCreateAlert, setShowCreateAlert] = useState(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -232,6 +234,12 @@ export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => voi
           <span className="text-[8px] text-on-surface-variant uppercase tracking-widest font-mono font-bold">NSE · {stock.category || 'Equity'}</span>
         </div>
         <div className="flex items-center gap-1">
+          <button 
+            onClick={() => setShowCreateAlert(true)}
+            className="text-on-surface-variant hover:text-primary p-2 transition-colors"
+          >
+            <Bell className="w-5 h-5" />
+          </button>
           <button className="text-on-surface-variant hover:text-white p-2">
             <Share2 className="w-5 h-5" />
           </button>
@@ -425,6 +433,13 @@ export function StockDetail({ stock, onBack }: { stock: Stock, onBack: () => voi
             stock={stock} 
             type={showOrder} 
             onClose={() => setShowOrder(null)} 
+          />
+        )}
+        {showCreateAlert && (
+          <CreateAlertModal 
+            stock={stock} 
+            currentPrice={currentPrice} 
+            onClose={() => setShowCreateAlert(false)} 
           />
         )}
       </AnimatePresence>

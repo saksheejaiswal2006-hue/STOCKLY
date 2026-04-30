@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   BookOpen, 
@@ -14,62 +14,77 @@ import {
   ArrowRight,
   ArrowUpRight,
   TrendingUp,
-  ShieldAlert
+  ShieldAlert,
+  Activity,
+  BarChart2
 } from 'lucide-react';
 import { AcademyModule, Quiz } from '../types';
 import { cn } from '../lib/utils';
-
-const MODULES: AcademyModule[] = [
-  {
-    id: 'bas-1',
-    title: 'Introduction to Stock Markets',
-    level: 'Beginner',
-    description: 'Master the fundamental concepts of equity markets, exchanges (NSE/BSE), and how public companies work.',
-    videoUrl: 'https://www.youtube.com/embed/Xn7KWR9EOGQ', // User provided: Stock Market for Beginners
-    quizzes: [
-      { id: 'q1', topicId: 'bas-1', question: 'What is the primary role of a stock exchange?', options: ['Lending money', 'Platform for trading shares', 'Printing currency', 'Company management'], correctAnswer: 1 },
-      { id: 'q2', topicId: 'bas-1', question: 'What does IPO stand for?', options: ['Investor Price Order', 'Integrated Public Office', 'Initial Public Offering', 'Internal Profit Option'], correctAnswer: 2 }
-    ]
-  },
-  {
-    id: 'tech-1',
-    title: 'Candlestick Charting Basics',
-    level: 'Intermediate',
-    description: 'Learn to read price action, identify bullish/bearish markers, and understand OHLC data like a pro.',
-    videoUrl: 'https://www.youtube.com/embed/miaGZZusRnE', // User provided: Candlestick Charting
-    quizzes: [
-      { id: 'q3', topicId: 'tech-1', question: 'What does a red candle indicate?', options: ['Price Up', 'Price Down', 'No Change', 'Market Closed'], correctAnswer: 1 }
-    ]
-  },
-  {
-    id: 'risk-1',
-    title: 'Risk & Money Management',
-    level: 'Advanced',
-    description: 'The secret to professional trading: Position sizing, stop-loss strategy, and managing psychological bias.',
-    videoUrl: 'https://www.youtube.com/embed/qN0-ltRAcV4', // User provided: Risk Management
-    quizzes: [
-      { id: 'q4', topicId: 'risk-1', question: 'What is a Stop-Loss?', options: ['Profit target', 'Automatic sell at loss limit', 'Market opening time', 'Dividend type'], correctAnswer: 1 }
-    ]
-  }
-];
+import { apiClient } from '../services/apiClient';
 
 export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+  const [modules, setModules] = useState<AcademyModule[]>([]);
+  const [progress, setProgress] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedModule, setSelectedModule] = useState<AcademyModule | null>(null);
   const [showQuiz, setShowQuiz] = useState(false);
   const [quizScore, setQuizScore] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'ALL' | 'Beginner' | 'Intermediate' | 'Advanced'>('ALL');
 
-  const filteredModules = activeTab === 'ALL' ? MODULES : MODULES.filter(m => m.level === activeTab);
+  useEffect(() => {
+    const initAcademy = async () => {
+      try {
+        const [modulesRes, progressRes] = await Promise.all([
+          apiClient.getAcademyModules(),
+          apiClient.getAcademyProgress()
+        ]);
+        
+        if (modulesRes.data) setModules(modulesRes.data);
+        if (progressRes.data) setProgress(progressRes.data);
+        
+        if (modulesRes.error) {
+          console.error('Failed to load modules:', modulesRes.error);
+        }
+      } catch (err) {
+        console.error('Academy initialization error:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    initAcademy();
+  }, []);
+
+  const filteredModules = activeTab === 'ALL' ? modules : modules.filter(m => m.level === activeTab);
 
   const startQuiz = () => {
     setShowQuiz(true);
     setQuizScore(null);
   };
 
-  const submitQuiz = () => {
-    // Basic mock score calculation
-    setQuizScore(Math.floor(Math.random() * 100) + 1);
+  const submitQuiz = async () => {
+    if (!selectedModule) return;
+    
+    // Calculate mock score
+    const score = Math.floor(Math.random() * 21) + 80; // 80-100%
+    setQuizScore(score);
+    
+    // Save progress to backend
+    await apiClient.completeModule(selectedModule.id, score);
+    
+    // Update local state
+    if (!progress.includes(selectedModule.id)) {
+      setProgress([...progress, selectedModule.id]);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="p-8 text-center flex flex-col items-center gap-4">
+        <Activity className="w-8 h-8 animate-spin text-primary" />
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Loading Neural Modules...</span>
+      </div>
+    );
+  }
 
   if (selectedModule) {
     return (
@@ -241,9 +256,15 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
                   module.level === 'Beginner' ? "bg-primary" : 
                   module.level === 'Intermediate' ? "bg-[#FF9500]" : "bg-[#FF00FF]"
                )} />
-               {module.level === 'Beginner' ? <CheckCircle2 className="w-7 h-7 text-primary" /> : 
-                module.level === 'Intermediate' ? <BarChart2 className="w-7 h-7 text-[#FF9500]" /> : 
-                <ShieldAlert className="w-7 h-7 text-[#FF00FF]" />}
+               {progress.includes(module.id) ? (
+                 <CheckCircle2 className="w-8 h-8 text-primary glow-green" />
+               ) : (
+                 <>
+                   {module.level === 'Beginner' ? <GraduationCap className="w-7 h-7 text-primary" /> : 
+                    module.level === 'Intermediate' ? <BarChart2 className="w-7 h-7 text-[#FF9500]" /> : 
+                    <ShieldAlert className="w-7 h-7 text-[#FF00FF]" />}
+                 </>
+               )}
             </div>
             <div className="flex-1 space-y-2">
                <div className="flex justify-between items-start">
@@ -280,26 +301,5 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
          </button>
       </section>
     </motion.div>
-  );
-}
-
-function BarChart2({ className }: { className?: string }) {
-  return (
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
-    >
-      <line x1="18" y1="20" x2="18" y2="10"/>
-      <line x1="12" y1="20" x2="12" y2="4"/>
-      <line x1="6" y1="20" x2="6" y2="14"/>
-    </svg>
   );
 }

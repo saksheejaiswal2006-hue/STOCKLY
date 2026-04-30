@@ -24,7 +24,7 @@ export interface UserProfile {
 
 export interface Holding {
   symbol: string;
-  shares: number;
+  qty: number;
   avgPrice: number;
 }
 
@@ -48,76 +48,4 @@ export const ensureUserProfile = async () => {
     return profile;
   }
   return userSnap.data() as UserProfile;
-};
-
-export const placeOrder = async (
-  order: {
-    symbol: string, 
-    price: number, 
-    shares: number, 
-    type: 'BUY' | 'SELL'
-  }
-) => {
-  const { symbol, price, shares, type } = order;
-  const user = auth.currentUser;
-  if (!user) throw new Error('Unauthorized');
-
-  const userRef = doc(db, 'users', user.uid);
-  const holdingRef = doc(db, 'users', user.uid, 'holdings', symbol);
-  
-  await runTransaction(db, async (transaction) => {
-    const userDoc = await transaction.get(userRef);
-    if (!userDoc.exists()) throw new Error('User not found');
-    
-    const userData = userDoc.data() as UserProfile;
-    const totalCost = price * shares;
-
-    if (type === 'BUY') {
-      if (userData.balance < totalCost) throw new Error('Insufficient balance');
-      
-      const holdingDoc = await transaction.get(holdingRef);
-      let newShares = shares;
-      let newAvgPrice = price;
-
-      if (holdingDoc.exists()) {
-        const hData = holdingDoc.data() as Holding;
-        newShares = hData.shares + shares;
-        newAvgPrice = (hData.avgPrice * hData.shares + price * shares) / newShares;
-      }
-
-      transaction.update(userRef, { balance: userData.balance - totalCost });
-      transaction.set(holdingRef, {
-        symbol,
-        shares: newShares,
-        avgPrice: newAvgPrice,
-        userId: user.uid // Redundant but consistent with rules
-      });
-    } else {
-      const holdingDoc = await transaction.get(holdingRef);
-      if (!holdingDoc.exists() || (holdingDoc.data() as Holding).shares < shares) {
-        throw new Error('Insufficient shares');
-      }
-      
-      const hData = holdingDoc.data() as Holding;
-      const newShares = hData.shares - shares;
-
-      transaction.update(userRef, { balance: userData.balance + totalCost });
-      if (newShares === 0) {
-        transaction.delete(holdingRef);
-      } else {
-        transaction.update(holdingRef, { shares: newShares });
-      }
-    }
-
-    // Add transaction log
-    const txRef = doc(collection(db, 'transactions'));
-    transaction.set(txRef, {
-      userId: user.uid,
-      symbol,
-      type,
-      shares,
-      price,
-      timestamp: serverTimestamp()
-    });
-  });
 };

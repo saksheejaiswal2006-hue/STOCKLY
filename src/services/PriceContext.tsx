@@ -9,6 +9,8 @@ interface PriceContextType {
   prices: Record<string, number>;
   connected: boolean;
   marketOpen: boolean;
+  stocks: any[];
+  loading: boolean;
   lastUpdate: Date | null;
   getPrice: (symbol: string) => number | null;
   getPriceChange: (symbol: string, basePrice: number) => {
@@ -31,7 +33,21 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [connected, setConnected] = useState(false);
   const [marketOpen, setMarketOpen] = useState(true);
+  const [stocks, setStocks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const initStocks = async () => {
+      const { apiClient } = await import('./apiClient');
+      const response = await apiClient.getStocks();
+      if (response.data) {
+        setStocks(response.data);
+      }
+      setLoading(false);
+    };
+    initStocks();
+  }, []);
 
   useEffect(() => {
     // Subscribe to WebSocket price updates
@@ -100,6 +116,8 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     prices,
     connected,
     marketOpen,
+    stocks,
+    loading,
     lastUpdate,
     getPrice,
     getPriceChange,

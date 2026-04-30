@@ -86,4 +86,4 @@ export interface AcademyModule {
   quizzes: Quiz[];
 }
 
-export type Screen = 'ONBOARDING' | 'HOME' | 'MARKETS' | 'ORDERS' | 'PORTFOLIO' | 'WATCHLIST' | 'IPO' | 'LEADERBOARD' | 'ACADEMY' | 'DETAIL' | 'SEARCH' | 'NOTIFICATIONS' | 'PROFILE';
+export type Screen = 'ONBOARDING' | 'HOME' | 'MARKETS' | 'ORDERS' | 'PORTFOLIO' | 'WATCHLIST' | 'IPO' | 'LEADERBOARD' | 'ACADEMY' | 'DETAIL' | 'SEARCH' | 'NOTIFICATIONS' | 'PROFILE' | 'ALERTS';

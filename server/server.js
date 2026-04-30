@@ -9,7 +9,9 @@ import { tradeRouter } from './routes/trade.js';
 import { marketRouter, initMarketWS } from './routes/market.js';
 import { portfolioRouter } from './routes/portfolio.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
+import { stocksRouter } from './routes/stocks.js';
 import { ipoRouter } from './routes/ipo.js';
+import { academyRouter } from './routes/academy.js';
 import { aiRouter } from './routes/ai.js';
 import { watchlistRouter } from './routes/watchlist.js';
 import { alertsRouter } from './routes/alerts.js';
@@ -23,7 +25,7 @@ initFirebase();
 // CORS configuration
 const allowedOrigins = process.env.ALLOWED_ORIGINS 
   ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3000', 'http://localhost:5173'];
+  : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173'];
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -72,7 +74,9 @@ app.use('/trade', tradeLimiter, authMiddleware, tradeRouter);
 app.use('/portfolio', authMiddleware, portfolioRouter);
 app.use('/leaderboard', leaderboardRouter);
 app.use('/market', marketRouter);
+app.use('/api/stocks', stocksRouter);
 app.use('/ipo', ipoRouter);
+app.use('/api/academy', academyRouter);
 app.use('/ai', aiLimiter, authMiddleware, aiRouter);
 app.use('/watchlist', authMiddleware, watchlistRouter);
 app.use('/alerts', authMiddleware, alertsRouter);

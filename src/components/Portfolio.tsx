@@ -7,15 +7,6 @@ import { useAuth } from '../services/AuthContext';
 import { apiClient, PortfolioData } from '../services/apiClient';
 import { usePrice } from '../services/PriceContext';
 
-const CHART_DATA = [
-  { time: 'Jan', value: 80000 },
-  { time: 'Feb', value: 85000 },
-  { time: 'Mar', value: 82000 },
-  { time: 'Apr', value: 95000 },
-  { time: 'May', value: 100000 },
-  { time: 'Jun', value: 112450 },
-];
-
 export function Portfolio() {
   const { user } = useAuth();
   const { getPrice } = usePrice();
@@ -23,7 +14,20 @@ export function Portfolio() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch portfolio data from backend on mount
+  // Mock historical data based on current value
+  const generateHistory = (currentValue: number) => {
+    const data = [];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+    let val = currentValue * 0.8; // Start at 80% of current
+    for (let i = 0; i < 6; i++) {
+      val += (Math.random() * 0.1 * currentValue);
+      data.push({ time: months[i], value: Math.floor(val) });
+    }
+    data[5].value = currentValue; // Last point is current
+    return data;
+  };
+
+  // Fetch portfolio data from backend on mount and every 10 seconds
   useEffect(() => {
     const fetchPortfolio = async () => {
       if (!user) {
@@ -31,22 +35,20 @@ export function Portfolio() {
         return;
       }
 
-      setLoading(true);
-      setError(null);
-
       const response = await apiClient.getPortfolio();
       
-      if (response.error) {
+      if (response.data) {
+        setPortfolioData(response.data);
+        setError(null);
+      } else if (response.error && loading) { // Only show error if it's the initial load
         setError(response.error);
-        setLoading(false);
-        return;
       }
-
-      setPortfolioData(response.data || null);
       setLoading(false);
     };
 
     fetchPortfolio();
+    const interval = setInterval(fetchPortfolio, 10000);
+    return () => clearInterval(interval);
   }, [user]);
 
   // Calculate real-time portfolio value using current prices from PriceContext
@@ -86,6 +88,7 @@ export function Portfolio() {
   };
 
   const { currentPortfolioValue, totalInvestment, totalPnL, balance, totalValue } = calculateRealTimeValues();
+  const chartData = portfolioData ? generateHistory(totalValue) : [];
 
   // Loading state
   if (loading) {
@@ -166,7 +169,7 @@ export function Portfolio() {
         </div>
         <div className="h-64 card-surface p-4">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={CHART_DATA}>
+            <AreaChart data={chartData}>
               <defs>
                 <linearGradient id="pnlGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#00FF41" stopOpacity={0.1}/>

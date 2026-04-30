@@ -8,31 +8,36 @@ import { usePrice } from '../services/PriceContext';
 
 export function Markets({ onSelectStock }: { onSelectStock: (stock: Stock) => void }) {
   const [tab, setTab] = useState<'GAINERS' | 'LOSERS' | 'VOLUME' | 'SECTORS'>('GAINERS');
-  const { prices, connected, getPrice, getPriceChange } = usePrice();
+  const { prices, connected, getPrice, getPriceChange, marketOpen, stocks, loading } = usePrice();
   
   // Enrich stocks with real-time prices and calculate changes
   const enrichedStocks = useMemo(() => {
-    return STOCKS.map(stock => {
-      const currentPrice = getPrice(stock.symbol);
-      if (!currentPrice) {
-        // If no real-time price available, use base price from constants
-        return stock;
-      }
+    return stocks.map(meta => {
+      const currentPrice = getPrice(meta.symbol);
+      const basePrice = meta.price || currentPrice || 0; // Use meta price or current price
       
-      // Calculate price change based on base price from constants
-      const { change, changePercent } = getPriceChange(stock.symbol, stock.price);
+      const { change, changePercent } = getPriceChange(meta.symbol, basePrice);
       
       return {
-        ...stock,
-        price: currentPrice,
+        ...meta,
+        price: currentPrice || basePrice,
         change,
         changePercent,
       };
     });
-  }, [prices, getPrice, getPriceChange]);
+  }, [stocks, prices, getPrice, getPriceChange]);
   
   const gainers = [...enrichedStocks].filter(Boolean).sort((a, b) => b.changePercent - a.changePercent).slice(0, 10);
   const losers = [...enrichedStocks].filter(Boolean).sort((a, b) => a.changePercent - b.changePercent).slice(0, 10);
+
+  if (loading) {
+    return (
+      <div className="p-8 text-center flex flex-col items-center gap-4">
+        <Activity className="w-8 h-8 animate-spin text-primary" />
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Scanning Markets...</span>
+      </div>
+    );
+  }
 
   return (
     <motion.div 
