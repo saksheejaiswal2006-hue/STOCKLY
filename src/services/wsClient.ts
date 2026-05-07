@@ -1,3 +1,5 @@
+import { API_CONFIG } from '../config';
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -195,7 +197,7 @@ class WSClient {
 // ============================================================================
 
 export const wsClient = new WSClient({
-  url: import.meta.env.VITE_WS_URL || 'ws://localhost:4000/ws/market',
+  url: API_CONFIG.WS_URL,
   reconnectInterval: 1000,
   maxReconnectAttempts: 5,
 });

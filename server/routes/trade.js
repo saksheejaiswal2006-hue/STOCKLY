@@ -4,6 +4,7 @@ import { getPrice } from '../lib/prices.js';
 import { ensureUser } from '../lib/users.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createTradeNotification } from '../lib/notifications.js';
+import { TRADING_CONFIG } from '../config.js';
 
 export const tradeRouter = Router();
 
@@ -31,7 +32,7 @@ function handler(side) {
 async function executeTrade(uid, symbol, side, qty, price) {
   const cost = +(price * qty).toFixed(2);
 
-  if (uid === 'demo-user-shashwat') {
+  if (uid === TRADING_CONFIG.DEMO_USER_ID) {
     // Mock trade execution for demo user
     return { ok: true, side, symbol, qty, price, cost, orderId: `demo-order-${Date.now()}` };
   }

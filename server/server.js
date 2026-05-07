@@ -13,24 +13,20 @@ import { ipoRouter } from './routes/ipo.js';
 import { aiRouter } from './routes/ai.js';
 import { watchlistRouter } from './routes/watchlist.js';
 import { alertsRouter } from './routes/alerts.js';
+import { SERVER_CONFIG, RATE_LIMITS } from './config.js';
 
 const app = express();
 const server = http.createServer(app);
-const PORT = process.env.PORT || 4000;
 
 initFirebase();
 
 // CORS configuration
-const allowedOrigins = process.env.ALLOWED_ORIGINS 
-  ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3000', 'http://localhost:5173'];
-
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
-    if (allowedOrigins.includes(origin)) {
+    if (SERVER_CONFIG.ALLOWED_ORIGINS.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -43,24 +39,24 @@ app.use(express.json());
 
 // Rate limiting middleware
 const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  windowMs: RATE_LIMITS.GENERAL_WINDOW_MS,
+  max: RATE_LIMITS.GENERAL_MAX_REQUESTS,
   message: { error: 'Too many requests, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 const aiLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 10, // Limit each IP to 10 requests per minute
+  windowMs: RATE_LIMITS.AI_WINDOW_MS,
+  max: RATE_LIMITS.AI_MAX_REQUESTS,
   message: { error: 'AI prediction rate limit exceeded, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 const tradeLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // Limit each IP to 50 trades per 15 minutes
+  windowMs: RATE_LIMITS.TRADE_WINDOW_MS,
+  max: RATE_LIMITS.TRADE_MAX_REQUESTS,
   message: { error: 'Trade rate limit exceeded, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -84,4 +80,4 @@ app.use((err, _req, res, _next) => {
 
 initMarketWS(server);
 
-server.listen(PORT, () => console.log(`Stockly API → http://localhost:${PORT}`));
+server.listen(SERVER_CONFIG.PORT, () => console.log(`Stockly API → http://localhost:${SERVER_CONFIG.PORT}`));

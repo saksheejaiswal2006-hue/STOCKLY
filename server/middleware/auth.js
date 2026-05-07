@@ -1,4 +1,5 @@
 import { getAuth } from '../lib/firebase.js';
+import { TRADING_CONFIG } from '../config.js';
 
 export async function authMiddleware(req, res, next) {
   const header = req.headers.authorization;
@@ -7,9 +8,13 @@ export async function authMiddleware(req, res, next) {
   const token = header.split(' ')[1];
 
   // Demo bypass for local development/testing
-  if (token === 'demo-token') {
-    req.uid = 'demo-user-shashwat';
-    req.user = { uid: 'demo-user-shashwat', name: 'Guest Trader', email: 'guest@stockly.io' };
+  if (token === TRADING_CONFIG.DEMO_TOKEN) {
+    req.uid = TRADING_CONFIG.DEMO_USER_ID;
+    req.user = { 
+      uid: TRADING_CONFIG.DEMO_USER_ID, 
+      name: TRADING_CONFIG.DEMO_USER_NAME, 
+      email: TRADING_CONFIG.DEMO_USER_EMAIL 
+    };
     return next();
   }
 

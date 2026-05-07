@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getDb } from '../lib/firebase.js';
 import { FieldValue } from 'firebase-admin/firestore';
+import { TRADING_CONFIG, DEMO_MOCK_DATA } from '../config.js';
 
 export const watchlistRouter = Router();
 
@@ -10,11 +11,8 @@ export const watchlistRouter = Router();
  */
 watchlistRouter.get('/', async (req, res, next) => {
   try {
-    if (req.uid === 'demo-user-shashwat') {
-      return res.json([
-        { symbol: 'AAPL', addedAt: new Date() },
-        { symbol: 'TSLA', addedAt: new Date() }
-      ]);
+    if (req.uid === TRADING_CONFIG.DEMO_USER_ID) {
+      return res.json(DEMO_MOCK_DATA.WATCHLIST);
     }
 
     const db = getDb();
@@ -50,7 +48,7 @@ watchlistRouter.post('/', async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid symbol format' });
     }
 
-    if (req.uid === 'demo-user-shashwat') {
+    if (req.uid === TRADING_CONFIG.DEMO_USER_ID) {
       return res.json({ ok: true, symbol: normalizedSymbol });
     }
 
@@ -83,7 +81,7 @@ watchlistRouter.delete('/:symbol', async (req, res, next) => {
     const { symbol } = req.params;
     const normalizedSymbol = symbol.toUpperCase().trim();
 
-    if (req.uid === 'demo-user-shashwat') {
+    if (req.uid === TRADING_CONFIG.DEMO_USER_ID) {
       return res.json({ ok: true, symbol: normalizedSymbol });
     }
 

@@ -1,4 +1,5 @@
 import { auth } from './firebase';
+import { API_CONFIG, DEMO_CONFIG, STORAGE_KEYS } from '../config';
 
 // ============================================================================
 // Types
@@ -114,8 +115,8 @@ class ApiClient {
 
   private async getAuthToken(): Promise<string | null> {
     // Check for demo mode first
-    if (localStorage.getItem('stockly_demo') === 'true') {
-      return 'demo-token';
+    if (localStorage.getItem(STORAGE_KEYS.DEMO_MODE) === 'true') {
+      return DEMO_CONFIG.TOKEN;
     }
 
     const user = auth.currentUser;
@@ -283,6 +284,10 @@ class ApiClient {
     return this.request<IPOItem[]>('GET', '/ipo', undefined, { requiresAuth: false });
   }
 
+  async getIPOById(id: string): Promise<ApiResponse<IPOItem>> {
+    return this.request<IPOItem>('GET', `/ipo/${id}`, undefined, { requiresAuth: false });
+  }
+
   async applyForIPO(ipoId: string, lots: number): Promise<ApiResponse<IPOApplication>> {
     return this.request<IPOApplication>('POST', '/ipo/apply', { ipoId, lots });
   }
@@ -293,6 +298,6 @@ class ApiClient {
 // ============================================================================
 
 export const apiClient = new ApiClient({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000',
-  timeout: 30000,
+  baseURL: API_CONFIG.BASE_URL,
+  timeout: API_CONFIG.TIMEOUT,
 });

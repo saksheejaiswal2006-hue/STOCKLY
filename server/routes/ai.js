@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { SERVER_CONFIG, TRADING_CONFIG } from '../config.js';
 
 export const aiRouter = Router();
 
@@ -14,7 +15,7 @@ aiRouter.post('/predict', async (req, res, next) => {
     const { symbol, priceData } = req.body;
     if (!symbol) return res.status(400).json({ error: 'symbol required' });
 
-    if (req.uid === 'demo-user-shashwat') {
+    if (req.uid === TRADING_CONFIG.DEMO_USER_ID) {
       // Return a simulated prediction for demo user
       return res.json({
         growthProbability: 85,
@@ -24,7 +25,7 @@ aiRouter.post('/predict', async (req, res, next) => {
       });
     }
 
-    const key = process.env.OPENROUTER_API_KEY;
+    const key = SERVER_CONFIG.OPENROUTER_API_KEY;
     if (!key) return res.status(503).json({ error: 'OPENROUTER_API_KEY not set' });
 
     const prompt = `Analyze stock ${symbol}. Price data: ${JSON.stringify((priceData || []).slice(-30))}. 

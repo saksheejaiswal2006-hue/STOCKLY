@@ -1,15 +1,14 @@
 import { getDb } from './firebase.js';
 import { FieldValue } from 'firebase-admin/firestore';
-
-const DEFAULT_BALANCE = 100_000;
+import { TRADING_CONFIG } from '../config.js';
 
 export async function ensureUser(uid, name = 'Trader') {
-  if (uid === 'demo-user-shashwat') {
+  if (uid === TRADING_CONFIG.DEMO_USER_ID) {
     return {
       uid,
-      displayName: 'Guest Trader',
-      balance: DEFAULT_BALANCE,
-      totalProfit: 12450.50,
+      displayName: TRADING_CONFIG.DEMO_USER_NAME,
+      balance: TRADING_CONFIG.INITIAL_BALANCE,
+      totalProfit: TRADING_CONFIG.DEMO_PROFIT,
       rank: 142,
       createdAt: new Date()
     };
@@ -24,7 +23,7 @@ export async function ensureUser(uid, name = 'Trader') {
   const user = { 
     uid, 
     displayName: name, 
-    balance: DEFAULT_BALANCE, 
+    balance: TRADING_CONFIG.INITIAL_BALANCE, 
     totalProfit: 0, 
     rank: 0,
     createdAt: FieldValue.serverTimestamp() 
@@ -35,15 +34,15 @@ export async function ensureUser(uid, name = 'Trader') {
 }
 
 export async function getWallet(uid) {
-  if (uid === 'demo-user-shashwat') {
-    return { balance: DEFAULT_BALANCE, totalProfit: 12450.50 };
+  if (uid === TRADING_CONFIG.DEMO_USER_ID) {
+    return { balance: TRADING_CONFIG.INITIAL_BALANCE, totalProfit: TRADING_CONFIG.DEMO_PROFIT };
   }
   const snap = await getDb().doc(`users/${uid}`).get();
   return snap.exists ? snap.data() : null;
 }
 
 export async function getHoldings(uid) {
-  if (uid === 'demo-user-shashwat') {
+  if (uid === TRADING_CONFIG.DEMO_USER_ID) {
     return [
       { symbol: 'AAPL', qty: 10, avgPrice: 150.00 },
       { symbol: 'TSLA', qty: 5, avgPrice: 200.00 }

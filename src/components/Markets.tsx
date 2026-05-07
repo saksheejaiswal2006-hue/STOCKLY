@@ -8,7 +8,7 @@ import { usePrice } from '../services/PriceContext';
 
 export function Markets({ onSelectStock }: { onSelectStock: (stock: Stock) => void }) {
   const [tab, setTab] = useState<'GAINERS' | 'LOSERS' | 'VOLUME' | 'SECTORS'>('GAINERS');
-  const { prices, connected, getPrice, getPriceChange } = usePrice();
+  const { prices, connected, marketOpen, getPrice, getPriceChange } = usePrice();
   
   // Enrich stocks with real-time prices and calculate changes
   const enrichedStocks = useMemo(() => {
