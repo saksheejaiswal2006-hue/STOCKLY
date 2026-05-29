@@ -1,36 +1,64 @@
 import { Router } from 'express';
+import YahooFinance from 'yahoo-finance2';
+import { SYMBOL_MAP, STOCK_METADATA } from '../lib/symbols.js';
 
+const yahooFinance = new YahooFinance();
 export const stocksRouter = Router();
 
-const STOCK_METADATA = {
-  RELIANCE: { name: 'Reliance Industries', sector: 'Energy', marketCap: '₹10.2T', peRatio: '24.5' },
-  TCS: { name: 'Tata Consultancy Services', sector: 'IT Services', marketCap: '₹12.5T', peRatio: '32.1' },
-  HDFC: { name: 'HDFC Bank', sector: 'Banking', marketCap: '₹9.4T', peRatio: '18.2' },
-  INFY: { name: 'Infosys', sector: 'IT Services', marketCap: '₹6.2T', peRatio: '28.4' },
-  ICICI: { name: 'ICICI Bank', sector: 'Banking', marketCap: '₹7.1T', peRatio: '20.6' },
-  BHARTIARTL: { name: 'Bharti Airtel', sector: 'Telecom', marketCap: '₹6.5T', peRatio: '55.2' },
-  SBIN: { name: 'State Bank of India', sector: 'Banking', marketCap: '₹6.7T', peRatio: '10.5' },
-  BAJFINANCE: { name: 'Bajaj Finance', sector: 'NBFC', marketCap: '₹4.1T', peRatio: '35.4' },
-  WIPRO: { name: 'Wipro', sector: 'IT Services', marketCap: '₹2.5T', peRatio: '22.1' },
-  ITC: { name: 'ITC Limited', sector: 'FMCG', marketCap: '₹5.1T', peRatio: '28.7' },
-  LT: { name: 'Larsen & Toubro', sector: 'Engineering', marketCap: '₹4.5T', peRatio: '32.4' },
-  ADANIENT: { name: 'Adani Enterprises', sector: 'Conglomerate', marketCap: '₹3.5T', peRatio: '102.1' },
-  KOTAKBANK: { name: 'Kotak Mahindra Bank', sector: 'Banking', marketCap: '₹3.4T', peRatio: '22.4' },
-  AXISBANK: { name: 'Axis Bank', sector: 'Banking', marketCap: '₹3.2T', peRatio: '14.5' },
-  ASIANPAINT: { name: 'Asian Paints', sector: 'Consumer Goods', marketCap: '₹2.8T', peRatio: '65.4' },
-  MARUTI: { name: 'Maruti Suzuki', sector: 'Automobile', marketCap: '₹3.6T', peRatio: '28.5' },
-  SUNPHARMA: { name: 'Sun Pharma', sector: 'Healthcare', marketCap: '₹3.6T', peRatio: '35.2' },
-  TITAN: { name: 'Titan Company', sector: 'Consumer Goods', marketCap: '₹3.2T', peRatio: '85.4' },
-  ULTRACEMCO: { name: 'UltraTech Cement', sector: 'Construction', marketCap: '₹2.8T', peRatio: '38.2' },
-  HCLTECH: { name: 'HCL Technologies', sector: 'IT Services', marketCap: '₹4.0T', peRatio: '25.4' },
-};
+stocksRouter.get('/', async (req, res) => {
+  try {
+    const symbolsToFetch = Object.values(SYMBOL_MAP);
+    
+    // Fetch everything in one batch
+    const quotes = await yahooFinance.quote(symbolsToFetch);
 
-stocksRouter.get('/', (req, res) => {
-  const stocks = Object.keys(STOCK_METADATA).map(symbol => ({
-    symbol,
-    ...STOCK_METADATA[symbol],
-    market: 'NSE',
-    id: symbol.toLowerCase()
-  }));
-  res.json(stocks);
+    const stocks = Object.keys(STOCK_METADATA).map(symbol => {
+      const yahooSym = SYMBOL_MAP[symbol];
+      const quote = quotes.find(q => q.symbol === yahooSym);
+      return {
+        symbol,
+        ...STOCK_METADATA[symbol],
+        market: 'NSE',
+        id: symbol.toLowerCase(),
+        price: quote?.regularMarketPrice || 0,
+        previousClose: quote?.regularMarketPreviousClose || quote?.regularMarketPrice || 0, 
+        volume: quote?.regularMarketVolume ? (quote.regularMarketVolume / 1000000).toFixed(1) + 'M' : '1.2M'
+      };
+    });
+    res.json(stocks);
+  } catch (err) {
+    console.error('Failed to fetch stock metadata quotes:', err);
+    res.json(Object.keys(STOCK_METADATA).map(symbol => ({ symbol, ...STOCK_METADATA[symbol], market: 'NSE', id: symbol.toLowerCase() })));
+  }
+});
+
+stocksRouter.get('/:symbol/chart', async (req, res) => {
+  try {
+    const localSymbol = req.params.symbol.toUpperCase();
+    const yahooSymbol = SYMBOL_MAP[localSymbol] || `${localSymbol}.NS`;
+    const { timeframe = '1D' } = req.query;
+
+    let period1;
+    let interval;
+    const now = new Date();
+
+    switch (timeframe) {
+      case '1W': period1 = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); interval = '15m'; break;
+      case '1M': period1 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); interval = '1d'; break;
+      case '1Y': period1 = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000); interval = '1wk'; break;
+      case 'ALL': period1 = new Date(now.getTime() - 5 * 365 * 24 * 60 * 60 * 1000); interval = '1mo'; break;
+      case '1D':
+      default:
+        // Changed from 3 days to 7 days to ensure chart data exists over long holiday weekends
+        period1 = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        interval = '5m';
+        break;
+    }
+
+    const result = await yahooFinance.chart(yahooSymbol, { period1, interval });
+    res.json(result);
+  } catch (err) {
+    console.error('Chart fetch error:', err);
+    res.status(500).json({ error: 'Failed to fetch chart data' });
+  }
 });

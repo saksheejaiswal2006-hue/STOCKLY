@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../services/AuthContext';
 import { auth } from '../services/firebase';
+import { PROFILE_SECTIONS, APP_VERSION, DEMO_PROFIT_TEXT, DEMO_RANK_TEXT } from '../constants';
 import { cn } from '../lib/utils';
 import { 
   getPriceAlerts, 
@@ -91,31 +92,18 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (screen: any) => voi
     }
   };
 
-  const sections = [
-    {
-      title: 'Experience',
-      items: [
-        { label: 'Trading Level', value: 'Level 14', icon: Zap, color: '#facc15' },
-        { label: 'Achievements', value: '8 Unlocked', icon: Award, color: '#FF9500' },
-        { label: 'Daily Streak', value: '12 Days', icon: Flame, color: '#FF3B30' },
-      ]
-    },
-    {
-      title: 'Security',
-      items: [
-        { label: '2-Factor Auth', value: 'Enabled', icon: ShieldCheck, color: '#00FF41' },
-        { label: 'Connected Devices', value: '1 Active', icon: Globe, color: '#2792ff' },
-        { label: 'Privacy Policy', icon: Lock, color: '#939393' },
-      ]
-    },
-    {
-      title: 'Support',
-      items: [
-        { label: 'Help Center', icon: Headphones, color: '#939393' },
-        { label: 'Notification Settings', icon: Bell, color: '#939393' },
-      ]
-    }
-  ];
+  const sections = PROFILE_SECTIONS;
+
+  const itemMeta: Record<string, { icon: React.ElementType; color: string }> = {
+    'Trading Level': { icon: Zap, color: '#facc15' },
+    'Achievements': { icon: Award, color: '#FF9500' },
+    'Daily Streak': { icon: Flame, color: '#FF3B30' },
+    '2-Factor Auth': { icon: ShieldCheck, color: '#00FF41' },
+    'Connected Devices': { icon: Globe, color: '#2792ff' },
+    'Privacy Policy': { icon: Lock, color: '#939393' },
+    'Help Center': { icon: Headphones, color: '#939393' },
+    'Notification Settings': { icon: Bell, color: '#939393' },
+  };
 
   return (
     <motion.div 
@@ -156,11 +144,11 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (screen: any) => voi
       <section className="grid grid-cols-2 gap-4 mb-10">
           <div className="card-surface p-4 flex flex-col gap-1 border-outline/20 bg-surface-container-low/30">
               <span className="text-[9px] font-mono text-primary uppercase font-bold tracking-widest">Total P&L</span>
-              <span className="text-xl font-bold font-mono tracking-tighter text-primary">+₹12,450.50</span>
+              <span className="text-xl font-bold font-mono tracking-tighter text-primary">{DEMO_PROFIT_TEXT}</span>
           </div>
           <div className="card-surface p-4 flex flex-col gap-1 border-outline/20 bg-surface-container-low/30">
               <span className="text-[9px] font-mono text-secondary uppercase font-bold tracking-widest">Global Rank</span>
-              <span className="text-xl font-bold font-mono tracking-tighter text-secondary">#142</span>
+              <span className="text-xl font-bold font-mono tracking-tighter text-secondary">{DEMO_RANK_TEXT}</span>
           </div>
       </section>
 
@@ -355,7 +343,7 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (screen: any) => voi
                   >
                     <div className="flex items-center gap-4">
                        <div className="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center border border-outline/20 group-hover:scale-110 transition-transform">
-                          <item.icon className="w-5 h-5" style={{ color: item.color }} />
+                           {(() => { const m = itemMeta[item.label]; const Icon = m?.icon; return Icon ? <Icon className="w-5 h-5" style={{ color: m.color }} /> : null; })()}
                        </div>
                        <div className="text-left">
                           <div className="text-sm font-bold text-on-surface tracking-tight">{item.label}</div>
@@ -378,7 +366,7 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (screen: any) => voi
       </button>
 
       <div className="py-10 text-center">
-         <p className="text-[10px] font-mono text-on-surface-variant/30 uppercase tracking-[0.4em]">Stockly v2.4.0 (Enterprise)</p>
+         <p className="text-[10px] font-mono text-on-surface-variant/30 uppercase tracking-[0.4em]">{APP_VERSION}</p>
       </div>
     </motion.div>
   );

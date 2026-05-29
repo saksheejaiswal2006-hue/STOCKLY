@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, X, TrendingUp, TrendingDown, Clock, ArrowUpRight, Plus, Star } from 'lucide-react';
-import { STOCKS } from '../constants';
+import { STOCKS, SEARCH_HISTORY } from '../constants';
 import { Stock } from '../types';
 import { cn } from '../lib/utils';
 
@@ -14,7 +14,7 @@ export function SearchScreen({
 }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Stock[]>([]);
-  const [history, setHistory] = useState<string[]>(['RELIANCE', 'INFY', 'TCS']);
+  const [history, setHistory] = useState<string[]>(SEARCH_HISTORY);
 
   useEffect(() => {
     if (query.length < 1) {

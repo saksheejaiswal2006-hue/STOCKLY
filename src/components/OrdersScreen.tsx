@@ -14,6 +14,7 @@ import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestor
 import { db, auth } from '../services/firebase';
 import { useAuth } from '../services/AuthContext';
 import { Order, OrderStatus } from '../types';
+import { DEMO_ORDERS } from '../constants';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 
@@ -31,30 +32,7 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (screen: string) => 
 
     if (user.uid === 'demo-user-shashwat') {
       // Mock orders for demo mode
-      setOrders([
-        {
-          id: 'demo-1',
-          symbol: 'AAPL',
-          status: 'EXECUTED',
-          qty: 10,
-          filledQty: 10,
-          type: 'MARKET',
-          side: 'BUY',
-          price: 150.00,
-          timestamp: { toDate: () => new Date(Date.now() - 3600000) }
-        } as any,
-        {
-          id: 'demo-2',
-          symbol: 'TSLA',
-          status: 'EXECUTED',
-          qty: 5,
-          filledQty: 5,
-          type: 'MARKET',
-          side: 'BUY',
-          price: 200.00,
-          timestamp: { toDate: () => new Date(Date.now() - 7200000) }
-        } as any
-      ]);
+      setOrders(DEMO_ORDERS);
       setLoading(false);
       return;
     }

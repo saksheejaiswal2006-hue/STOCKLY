@@ -1,42 +1,66 @@
 import { Router } from 'express';
 import { WebSocketServer } from 'ws';
-import { tickPrices, getAllPrices, getPrice } from '../lib/prices.js';
-import { checkAlerts } from '../lib/alertsEngine.js';
+import YahooFinance from 'yahoo-finance2';
+import { SYMBOL_MAP } from '../lib/symbols.js';
+import { WS_BROADCAST_INTERVAL_MS } from '../lib/config.js';
+
+const yahooFinance = new YahooFinance();
 
 export const marketRouter = Router();
 
-marketRouter.get('/prices', (_, res) => res.json(getAllPrices()));
-
-marketRouter.get('/price/:symbol', (req, res) => {
-  const p = getPrice(req.params.symbol);
-  if (p === null) return res.status(404).json({ error: 'Unknown symbol' });
-  res.json({ symbol: req.params.symbol.toUpperCase(), price: p });
-});
-
-let wss;
-
 export function initMarketWS(server) {
-  wss = new WebSocketServer({ server, path: '/ws/market' });
+  const wss = new WebSocketServer({ server, path: '/ws/market' });
 
-  wss.on('connection', (ws, req) => {
-    console.log(`New WebSocket connection from ${req.socket.remoteAddress}`);
-    ws.send(JSON.stringify({ type: 'snapshot', data: getAllPrices() }));
-    
-    ws.on('close', () => console.log('WebSocket client disconnected'));
-    ws.on('error', (err) => console.error('WebSocket error:', err));
+  wss.on('connection', (ws) => {
+    console.log('✅ New client connected to Live Market stream');
   });
 
-  setInterval(() => {
-    const prices = tickPrices();
-    const msg = JSON.stringify({ type: 'tick', data: prices });
-    for (const client of wss.clients) {
-      if (client.readyState === 1) {
-        client.send(msg);
-      }
-    }
-    // Background alert checking
-    checkAlerts(prices).catch(err => console.error('Alerts check failed:', err));
-  }, 2000);
+  setInterval(async () => {
+    if (wss.clients.size === 0) return; 
 
-  console.log('WebSocket → ws://localhost:{port}/ws/market');
+    try {
+      const symbolsToFetch = Object.values(SYMBOL_MAP);
+      
+      // FIX: Fetch all 20 symbols in ONE single request to avoid rate limits
+      const quotes = await yahooFinance.quote(symbolsToFetch);
+
+      const priceData = {};
+      let isMarketOpen = false;
+      const now = new Date();
+
+      quotes.forEach(quote => {
+        const localSym = Object.keys(SYMBOL_MAP).find(key => SYMBOL_MAP[key] === quote.symbol);
+        
+        // Ensure we actually got a valid price back
+        if (localSym && quote.regularMarketPrice) {
+          priceData[localSym] = quote.regularMarketPrice;
+          
+          if (quote.marketState === 'REGULAR' || quote.marketState === 'OPEN') {
+             const lastTradeTime = quote.regularMarketTime ? new Date(quote.regularMarketTime) : new Date(0);
+             if ((now - lastTradeTime) / 60000 < 15) {
+               isMarketOpen = true;
+             }
+          }
+        }
+      });
+
+      // Debug: Print the real fetched price to the terminal
+      console.log(`[WS] Fetched ${Object.keys(priceData).length} real prices. Reliance: ₹${priceData['RELIANCE'] || 'N/A'}`);
+
+      const update = {
+        type: 'tick',
+        data: {
+          ...priceData,
+          _marketOpen: isMarketOpen 
+        }
+      };
+
+      wss.clients.forEach(client => {
+        if (client.readyState === 1) client.send(JSON.stringify(update));
+      });
+
+    } catch (err) {
+      console.error('WebSocket Live Fetch Error:', err.message);
+    }
+  }, WS_BROADCAST_INTERVAL_MS); 
 }

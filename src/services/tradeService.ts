@@ -12,6 +12,7 @@ import {
   orderBy
 } from 'firebase/firestore';
 import { db, auth } from './firebase';
+import { DEFAULT_BALANCE } from '../constants';
 
 export interface UserProfile {
   uid: string;
@@ -40,7 +41,7 @@ export const ensureUserProfile = async () => {
       uid: user.uid,
       displayName: user.displayName || 'Trader',
       email: user.email || '',
-      balance: 100000,
+      balance: DEFAULT_BALANCE,
       totalProfit: 0,
       rank: 0,
     };

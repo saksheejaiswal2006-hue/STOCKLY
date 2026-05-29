@@ -31,7 +31,7 @@ export interface Order {
 
 export interface Holding {
   symbol: string;
-  shares: number;
+  qty: number;
   avgPrice: number;
 }
 

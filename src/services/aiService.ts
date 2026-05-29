@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { AI_CACHE_DURATION_MS } from '../constants';
 
 export interface PredictionResult {
   growthProbability: number; // 0-100
@@ -14,7 +15,7 @@ interface CacheEntry {
 }
 
 const predictionCache = new Map<string, CacheEntry>();
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+const CACHE_DURATION = AI_CACHE_DURATION_MS;
 
 export const getAIPrediction = async (symbol: string, priceData?: any[]): Promise<PredictionResult> => {
   // Check cache first

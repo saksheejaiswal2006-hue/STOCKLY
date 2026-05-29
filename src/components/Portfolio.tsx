@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { TrendingUp, ArrowUp, ArrowDown, ListFilter, SortAsc, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -6,6 +6,7 @@ import { AreaChart, Area, ResponsiveContainer, YAxis, CartesianGrid } from 'rech
 import { useAuth } from '../services/AuthContext';
 import { apiClient, PortfolioData } from '../services/apiClient';
 import { usePrice } from '../services/PriceContext';
+import { LOADING_TEXTS } from '../constants';
 
 export function Portfolio() {
   const { user } = useAuth();
@@ -51,8 +52,7 @@ export function Portfolio() {
     return () => clearInterval(interval);
   }, [user]);
 
-  // Calculate real-time portfolio value using current prices from PriceContext
-  const calculateRealTimeValues = () => {
+  const realTimeValues = useMemo(() => {
     if (!portfolioData) {
       return {
         currentPortfolioValue: 0,
@@ -66,10 +66,9 @@ export function Portfolio() {
     let currentPortfolioValue = 0;
     let totalInvestment = 0;
 
-    // Calculate using real-time prices
     portfolioData.holdings.forEach(holding => {
       const currentPrice = getPrice(holding.symbol);
-      const price = currentPrice ?? holding.ltp; // Fallback to last traded price from backend
+      const price = currentPrice ?? holding.ltp;
       
       currentPortfolioValue += holding.qty * price;
       totalInvestment += holding.qty * holding.avgPrice;
@@ -85,17 +84,17 @@ export function Portfolio() {
       balance: portfolioData.balance,
       totalValue
     };
-  };
+  }, [portfolioData, getPrice]);
 
-  const { currentPortfolioValue, totalInvestment, totalPnL, balance, totalValue } = calculateRealTimeValues();
-  const chartData = portfolioData ? generateHistory(totalValue) : [];
+  const { currentPortfolioValue, totalInvestment, totalPnL, balance, totalValue } = realTimeValues;
+  const chartData = useMemo(() => portfolioData ? generateHistory(totalValue) : [], [totalValue]);
 
   // Loading state
   if (loading) {
     return (
       <div className="p-8 text-center flex flex-col items-center gap-4">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Accessing Ledger...</span>
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">{LOADING_TEXTS.portfolio}</span>
       </div>
     );
   }

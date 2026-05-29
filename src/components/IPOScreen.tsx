@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Rocket, Calendar, Users, BarChart3, ChevronRight, Info, Search, Timer, Activity } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { IPOItem, apiClient } from '../services/apiClient';
+import { LOADING_TEXTS } from '../constants';
 
 export function IPOScreen() {
   const [activeTab, setActiveTab] = useState<'OPEN' | 'UPCOMING'>('OPEN');
@@ -28,7 +29,7 @@ export function IPOScreen() {
     return (
       <div className="p-8 text-center flex flex-col items-center gap-4">
         <Activity className="w-8 h-8 animate-spin text-primary" />
-        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Accessing IPO Vault...</span>
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">{LOADING_TEXTS.ipo}</span>
       </div>
     );
   }
@@ -102,9 +103,9 @@ export function IPOScreen() {
                 <div>
                   <h3 className="font-bold text-lg group-hover:text-primary transition-colors">{ipo.name}</h3>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] font-mono text-on-surface-variant uppercase tracking-widest font-bold">Limit: ₹{ipo.minInvestment.toLocaleString()}</span>
+                    <span className="text-[10px] font-mono text-on-surface-variant uppercase tracking-widest font-bold">Limit: ₹{ipo.minInvest.toLocaleString()}</span>
                     <span className="w-1 h-1 bg-outline/40 rounded-full"></span>
-                    <span className="text-[10px] font-mono text-secondary uppercase tracking-widest font-bold">{ipo.priceBand}</span>
+                    <span className="text-[10px] font-mono text-secondary uppercase tracking-widest font-bold">{ipo.band}</span>
                   </div>
                 </div>
               </div>
@@ -118,14 +119,14 @@ export function IPOScreen() {
                 <Users className="w-4 h-4 text-[#FF00FF]" />
                 <div className="flex flex-col">
                   <span className="text-[8px] font-mono text-on-surface-variant uppercase font-bold">Subscription</span>
-                  <span className="text-xs font-bold font-mono text-[#FF00FF]">{ipo.subscription || 'N/A'}</span>
+                  <span className="text-xs font-bold font-mono text-[#FF00FF]">{ipo.sub || 'N/A'}</span>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Calendar className="w-4 h-4 text-[#FF9500]" />
                 <div className="flex flex-col">
                   <span className="text-[8px] font-mono text-on-surface-variant uppercase font-bold">Listing Date</span>
-                  <span className="text-xs font-bold font-mono text-[#FF9500]">{ipo.closing || 'TBA'}</span>
+                  <span className="text-xs font-bold font-mono text-[#FF9500]">{ipo.closes || 'TBA'}</span>
                 </div>
               </div>
             </div>

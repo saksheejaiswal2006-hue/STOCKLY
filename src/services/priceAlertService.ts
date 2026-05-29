@@ -1,6 +1,7 @@
 import { apiClient, PriceAlert, CreatePriceAlertRequest } from './apiClient';
 import { db } from './firebase';
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
+import { DEMO_ALERTS } from '../constants';
 
 /**
  * Get all price alerts for the current user
@@ -49,11 +50,7 @@ export const subscribeToPriceAlerts = (
 ): (() => void) => {
   // Demo mode bypass
   if (userId === 'demo-user-shashwat') {
-    const mockAlerts: PriceAlert[] = [
-      { id: 'a1', userId: 'demo-user-shashwat', symbol: 'RELIANCE', targetPrice: 3000, condition: 'ABOVE', triggered: true, createdAt: new Date() },
-      { id: 'a2', userId: 'demo-user-shashwat', symbol: 'TCS', targetPrice: 3300, condition: 'BELOW', triggered: false, createdAt: new Date() },
-    ];
-    callback(mockAlerts);
+    callback(DEMO_ALERTS);
     return () => {}; // No-op unsubscribe
   }
 

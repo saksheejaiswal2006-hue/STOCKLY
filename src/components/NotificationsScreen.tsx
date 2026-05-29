@@ -14,6 +14,7 @@ import {
 import { collection, query, where, orderBy, onSnapshot, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { db, auth } from '../services/firebase';
 import { Notification } from '../types';
+import { LOADING_TEXTS, DEMO_NOTIFICATIONS } from '../constants';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 import { useAuth } from '../services/AuthContext';
@@ -30,26 +31,7 @@ export function NotificationsScreen() {
     }
 
     if (user.uid === 'demo-user-shashwat') {
-      setNotifications([
-        {
-          id: 'notif-1',
-          type: 'SYSTEM',
-          title: 'Welcome to Stockly',
-          message: 'Your guest account is active. Explore the markets and test out trading features!',
-          read: false,
-          timestamp: { toDate: () => new Date() } as any,
-          userId: user.uid
-        },
-        {
-          id: 'notif-2',
-          type: 'TRADE',
-          title: 'Neural Link Connected',
-          message: 'The AI Prediction Engine is fully calibrated and ready to analyze market trends.',
-          read: false,
-          timestamp: { toDate: () => new Date(Date.now() - 3600000) } as any,
-          userId: user.uid
-        }
-      ]);
+      setNotifications(DEMO_NOTIFICATIONS);
       setLoading(false);
       return;
     }
@@ -114,7 +96,7 @@ export function NotificationsScreen() {
       {loading ? (
         <div className="py-20 flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-2 border-primary/20 border-t-primary rounded-full animate-spin shadow-[0_0_15px_rgba(0,255,65,0.2)]" />
-          <span className="font-mono text-[9px] uppercase tracking-widest text-on-surface-variant">Syncing Alerts...</span>
+          <span className="font-mono text-[9px] uppercase tracking-widest text-on-surface-variant">{LOADING_TEXTS.notifications}</span>
         </div>
       ) : notifications.length > 0 ? (
         <div className="space-y-3">

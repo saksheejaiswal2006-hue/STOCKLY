@@ -1,7 +1,6 @@
 import { getDb } from './firebase.js';
 import { FieldValue } from 'firebase-admin/firestore';
-
-const DEFAULT_BALANCE = 100_000;
+import { DEFAULT_BALANCE, DEFAULT_PROFIT, DEFAULT_RANK } from './config.js';
 
 export async function ensureUser(uid, name = 'Trader') {
   if (uid === 'demo-user-shashwat') {
@@ -9,8 +8,8 @@ export async function ensureUser(uid, name = 'Trader') {
       uid,
       displayName: 'Guest Trader',
       balance: DEFAULT_BALANCE,
-      totalProfit: 12450.50,
-      rank: 142,
+      totalProfit: DEFAULT_PROFIT,
+      rank: DEFAULT_RANK,
       createdAt: new Date()
     };
   }
@@ -36,7 +35,7 @@ export async function ensureUser(uid, name = 'Trader') {
 
 export async function getWallet(uid) {
   if (uid === 'demo-user-shashwat') {
-    return { balance: DEFAULT_BALANCE, totalProfit: 12450.50 };
+    return { balance: DEFAULT_BALANCE, totalProfit: DEFAULT_PROFIT };
   }
   const snap = await getDb().doc(`users/${uid}`).get();
   return snap.exists ? snap.data() : null;

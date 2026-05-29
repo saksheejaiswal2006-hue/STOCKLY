@@ -3,10 +3,9 @@ import { Router } from 'express';
 export const aiRouter = Router();
 
 const MODELS = [
-  'google/gemma-2-9b-it:free',
-  'mistralai/mistral-7b-instruct:free',
-  'microsoft/phi-3-mini-128k-instruct:free',
-  'openchat/openchat-7b:free'
+  'meta/llama-3.1-8b-instruct',
+  'mistralai/mistral-7b-instruct-v0.3',
+  'google/gemma-2-9b-it',
 ];
 
 aiRouter.post('/predict', async (req, res, next) => {
@@ -15,7 +14,6 @@ aiRouter.post('/predict', async (req, res, next) => {
     if (!symbol) return res.status(400).json({ error: 'symbol required' });
 
     if (req.uid === 'demo-user-shashwat') {
-      // Return a simulated prediction for demo user
       return res.json({
         growthProbability: 85,
         confidenceScore: 92,
@@ -24,8 +22,8 @@ aiRouter.post('/predict', async (req, res, next) => {
       });
     }
 
-    const key = process.env.OPENROUTER_API_KEY;
-    if (!key) return res.status(503).json({ error: 'OPENROUTER_API_KEY not set' });
+    const key = process.env.NVIDIA_API_KEY;
+    if (!key) return res.status(503).json({ error: 'NVIDIA_API_KEY not set' });
 
     const prompt = `Analyze stock ${symbol}. Price data: ${JSON.stringify((priceData || []).slice(-30))}. 
     Predict growth probability for next session.
@@ -41,14 +39,10 @@ aiRouter.post('/predict', async (req, res, next) => {
     
     for (const model of MODELS) {
       try {
-        console.log(`AI Attempting prediction with model: ${model}`);
-        
-        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        const response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${key}`,
-            'HTTP-Referer': 'http://localhost:3000', // Optional
-            'X-Title': 'Stockly App', // Optional
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
@@ -71,7 +65,6 @@ aiRouter.post('/predict', async (req, res, next) => {
         
         if (!content) throw new Error('Empty response content');
 
-        // Try to parse the content. If the model included markdown blocks, strip them out.
         const cleanContent = content.replace(/```json/g, '').replace(/```/g, '').trim();
         const result = JSON.parse(cleanContent);
         
@@ -79,7 +72,7 @@ aiRouter.post('/predict', async (req, res, next) => {
       } catch (e) {
         console.warn(`Model ${model} failed:`, e.message);
         lastError = e;
-        continue; // Try next model
+        continue;
       }
     }
 

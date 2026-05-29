@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Screen } from '../types';
+import { NAV_TABS } from '../constants';
 
 export function Header({ 
   onNavigate,
@@ -108,13 +109,11 @@ function NavItem({ icon: Icon, label, active, onClick, color = "#00FF41" }: NavI
 }
 
 export function BottomNav({ activeItem, onNavigate }: { activeItem: string, onNavigate: (screen: Screen) => void }) {
-  const tabs = [
-    { id: 'HOME', icon: LayoutGrid, label: 'Home', color: '#00FF41' },
-    { id: 'MARKETS', icon: Activity, label: 'Markets', color: '#2792ff' },
-    { id: 'ORDERS', icon: ClipboardList, label: 'Orders', color: '#00D2FF' },
-    { id: 'PORTFOLIO', icon: Wallet, label: 'Folio', color: '#facc15' },
-    { id: 'ACADEMY', icon: BookOpen, label: 'Learn', color: '#FF9500' },
-  ];
+  const iconMap: Record<string, React.ElementType> = {
+    HOME: LayoutGrid, MARKETS: Activity, ORDERS: ClipboardList,
+    PORTFOLIO: Wallet, ACADEMY: BookOpen,
+  };
+  const tabs = NAV_TABS.map(t => ({ ...t, icon: iconMap[t.id] }));
 
   return (
     <nav className="fixed bottom-0 left-0 w-full z-50 bg-background/80 backdrop-blur-3xl border-t border-outline/10 flex items-center justify-around h-20 px-2 pb-safe">

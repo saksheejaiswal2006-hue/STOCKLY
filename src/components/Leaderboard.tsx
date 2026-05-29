@@ -4,6 +4,7 @@ import { Trophy, Star, Award, ShieldCheck, Flame, Diamond, Activity, Loader2, Al
 import { cn } from '../lib/utils';
 import { apiClient, LeaderboardEntry } from '../services/apiClient';
 import { useAuth } from '../services/AuthContext';
+import { AVATAR_URL_TEMPLATE, LEADERBOARD_TABS } from '../constants';
 
 export function Leaderboard() {
   const { user } = useAuth();
@@ -55,7 +56,7 @@ export function Leaderboard() {
   const others = traders.filter(t => t.rank > 3);
   const me = traders.find(t => t.uid === user?.uid);
 
-  const getAvatar = (uid: string) => `https://api.dicebear.com/7.x/avataaars/svg?seed=${uid}`;
+  const getAvatar = (uid: string) => AVATAR_URL_TEMPLATE.replace('${uid}', uid);
 
   return (
     <motion.div 
@@ -67,16 +68,16 @@ export function Leaderboard() {
       <div className="text-center space-y-4">
         <h1 className="text-4xl md:text-5xl font-bold tracking-tight">Leaderboard</h1>
         <div className="flex bg-surface-container-low p-1 rounded-full border border-outline inline-flex">
-          {['WEEKLY', 'MONTHLY', 'ALL TIME'].map((tab) => (
+          {LEADERBOARD_TABS.map((tab) => (
             <button 
-              key={tab}
-              onClick={() => setActiveTab(tab)}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
               className={cn(
                 "px-4 md:px-8 py-2 rounded-full font-mono text-[10px] tracking-widest transition-all",
-                tab === activeTab ? "bg-surface-bright text-on-surface border border-outline" : "text-on-surface-variant hover:text-on-surface"
+                tab.id === activeTab ? "bg-surface-bright text-on-surface border border-outline" : "text-on-surface-variant hover:text-on-surface"
               )}
             >
-              {tab}
+              {tab.label}
             </button>
           ))}
         </div>

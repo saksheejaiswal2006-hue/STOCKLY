@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { TOAST_DURATION_MS } from '../constants';
 
 export interface Toast {
   id: string;
@@ -32,13 +33,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const newToast: Toast = {
       ...toast,
       id,
-      duration: toast.duration ?? 5000,
+      duration: toast.duration ?? TOAST_DURATION_MS,
     };
 
     setToasts((prev) => [...prev, newToast]);
 
     // Auto-dismiss after duration
-    if (newToast.duration > 0) {
+    if (newToast.duration && newToast.duration > 0) {
       setTimeout(() => {
         removeToast(id);
       }, newToast.duration);

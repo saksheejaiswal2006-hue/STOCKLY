@@ -1,4 +1,4 @@
-import React from 'react';
+import { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { 
   ArrowUp, 
@@ -14,7 +14,7 @@ import {
   Zap,
   Globe
 } from 'lucide-react';
-import { STOCKS } from '../constants';
+import { STOCKS, LOADING_TEXTS, HOME_QUICK_ACTIONS, HOME_PORTFOLIO_OFFSET, DAY_PNL_TEXT, SPARKLINE_POINTS } from '../constants';
 import { Stock } from '../types';
 import { cn } from '../lib/utils';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
@@ -22,10 +22,7 @@ import { useAuth } from '../services/AuthContext';
 import { usePrice } from '../services/PriceContext';
 
 function Sparkline({ color }: { color: string }) {
-  const data = [
-    { value: 10 }, { value: 15 }, { value: 12 }, { value: 20 }, 
-    { value: 18 }, { value: 25 }, { value: 22 }, { value: 30 }
-  ];
+  const data = SPARKLINE_POINTS;
   
   return (
     <div className="w-16 h-8 opacity-50 group-hover:opacity-100 transition-opacity">
@@ -47,19 +44,26 @@ function Sparkline({ color }: { color: string }) {
 
 export function Home({ onSelectStock, onNavigate }: { onSelectStock: (stock: Stock) => void, onNavigate: (screen: any) => void }) {
   const { profile } = useAuth();
-  const { stocks, getPrice, getPriceChange, loading } = usePrice();
+  const { stocks, getPrice, loading } = usePrice();
   
-  const displayStocks = stocks.slice(0, 6).map(meta => {
+  const displayStocks = useMemo(() => stocks.slice(0, 6).map(meta => {
     const currentPrice = getPrice(meta.symbol) || meta.price || 0;
-    const { change, changePercent } = getPriceChange(meta.symbol, meta.price || currentPrice);
-    return { ...meta, price: currentPrice, change, changePercent };
-  });
+    const basePrice = (meta as any).previousClose || meta.price;
+    const rawChange = currentPrice - basePrice;
+    const changePercent = basePrice > 0 ? (rawChange / basePrice) * 100 : 0;
+    return { 
+      ...meta, 
+      price: currentPrice, 
+      change: Number(rawChange.toFixed(2)), 
+      changePercent: Number(changePercent.toFixed(2)) 
+    };
+  }), [stocks, getPrice]);
 
   if (loading) {
     return (
       <div className="p-8 text-center flex flex-col items-center gap-4">
         <Activity className="w-8 h-8 animate-spin text-primary" />
-        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Waking Up Systems...</span>
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">{LOADING_TEXTS.home}</span>
       </div>
     );
   }
@@ -78,11 +82,11 @@ export function Home({ onSelectStock, onNavigate }: { onSelectStock: (stock: Sto
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-mono text-primary uppercase tracking-[0.3em] font-bold">Total Portfolio Value</span>
             <div className="text-3xl font-bold tracking-tighter font-mono">
-              ₹{(profile?.balance || 100000 + 12450.50).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              ₹{((profile?.balance || 100000) + HOME_PORTFOLIO_OFFSET).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </div>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-[9px] font-mono text-on-surface-variant uppercase font-bold px-2 py-0.5 rounded bg-surface-container">Day P&L</span>
-              <span className="text-[10px] font-mono font-black text-primary">+₹1,240.20 (1.2%)</span>
+              <span className="text-[10px] font-mono font-black text-primary">{DAY_PNL_TEXT}</span>
             </div>
           </div>
           <div className="text-right">
@@ -106,26 +110,23 @@ export function Home({ onSelectStock, onNavigate }: { onSelectStock: (stock: Sto
 
       {/* Grid Quick Actions */}
       <section className="grid grid-cols-4 gap-3">
-        {[
-          { label: 'Markets', icon: Activity, screen: 'MARKETS', color: '#2792ff' },
-          { label: 'IPO Hub', icon: Rocket, screen: 'IPO', color: '#FF00FF' },
-          { label: 'Leaderboard', icon: Trophy, screen: 'LEADERBOARD', color: '#FF9500' },
-          { label: 'Trade Log', icon: FileText, screen: 'ORDERS', color: '#00D2FF' },
-        ].map((item, i) => (
+        {HOME_QUICK_ACTIONS.map((item, i) => {
+          const Icon = i === 0 ? Activity : i === 1 ? Rocket : i === 2 ? Trophy : FileText;
+          return (
           <button 
             key={i}
             onClick={() => onNavigate(item.screen)}
             className="flex flex-col items-center gap-2 group transition-all"
           >
             <div className="w-14 h-14 bg-surface-container-low rounded-2xl flex items-center justify-center border border-outline/30 group-hover:border-primary/50 group-hover:bg-surface-container-high transition-all group-active:scale-90 overflow-hidden relative">
-              <item.icon className="w-6 h-6 transition-transform group-hover:scale-110" style={{ color: item.color }} />
+              <Icon className="w-6 h-6 transition-transform group-hover:scale-110" style={{ color: item.color }} />
               <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <span className="text-[9px] uppercase font-bold tracking-tighter font-mono text-on-surface-variant group-hover:text-on-surface text-center leading-tight">
               {item.label}
             </span>
           </button>
-        ))}
+        );})}
       </section>
 
       {/* Market Watch (Re-implemented with more detail) */}

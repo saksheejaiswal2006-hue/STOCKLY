@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getDb } from '../lib/firebase.js';
 import { getPrice } from '../lib/prices.js';
+import { DEFAULT_BALANCE, LEADERBOARD_LIMIT } from '../lib/config.js';
 
 export const leaderboardRouter = Router();
 
@@ -26,14 +27,14 @@ leaderboardRouter.get('/', async (_, res, next) => {
       const hList = holdingsByUid[u.uid] || [];
       const portfolioValue = hList.reduce((s, h) => s + (getPrice(h.symbol) || h.avgPrice) * (h.qty || h.shares || 0), 0);
       const totalValue = balance + portfolioValue;
-      const pnl = +(totalValue - 100_000).toFixed(2);
+      const pnl = +(totalValue - DEFAULT_BALANCE).toFixed(2);
       return { uid: u.uid, name: u.displayName || u.name, totalValue: +totalValue.toFixed(2), pnl };
     });
 
     board.sort((a, b) => b.totalValue - a.totalValue);
     const ranked = board.map((u, i) => ({ rank: i + 1, ...u }));
 
-    res.json(ranked.slice(0, 50));
+    res.json(ranked.slice(0, LEADERBOARD_LIMIT));
   } catch (e) {
     console.warn('Falling back to static leaderboard:', e.message);
     const mockBoard = [

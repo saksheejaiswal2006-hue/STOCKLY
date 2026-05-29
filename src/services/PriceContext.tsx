@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { wsClient, PriceUpdate } from './wsClient';
+import { apiClient } from './apiClient';
+import { WS_CONNECTION_CHECK_INTERVAL_MS } from '../constants';
 
 // ============================================================================
 // Types
@@ -36,10 +38,10 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [stocks, setStocks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+  const connectedRef = useRef(false);
 
   useEffect(() => {
     const initStocks = async () => {
-      const { apiClient } = await import('./apiClient');
       const response = await apiClient.getStocks();
       if (response.data) {
         setStocks(response.data);
@@ -50,7 +52,6 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   useEffect(() => {
-    // Subscribe to WebSocket price updates
     const unsubscribe = wsClient.subscribe((update: PriceUpdate) => {
       if (update.type === 'snapshot' || update.type === 'tick') {
         const { _marketOpen, ...priceData } = update.data as any;
@@ -63,27 +64,29 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           ...priceData,
         }));
-        
-        setConnected(true);
+
+        if (!connectedRef.current) {
+          setConnected(true);
+          connectedRef.current = true;
+        }
         setLastUpdate(new Date());
       }
     });
 
-    // Update connection status based on WebSocket state
     const checkConnection = setInterval(() => {
-      setConnected(wsClient.isConnected());
-    }, 1000);
+      const isConnected = wsClient.isConnected();
+      if (isConnected !== connectedRef.current) {
+        connectedRef.current = isConnected;
+        setConnected(isConnected);
+      }
+    }, WS_CONNECTION_CHECK_INTERVAL_MS);
 
-    // Cleanup on unmount
     return () => {
       unsubscribe();
       clearInterval(checkConnection);
     };
   }, []);
 
-  /**
-   * Get current price for a symbol
-   */
   const getPrice = useCallback(
     (symbol: string): number | null => {
       return prices[symbol.toUpperCase()] ?? null;
@@ -91,9 +94,6 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [prices]
   );
 
-  /**
-   * Calculate price change and percentage change
-   */
   const getPriceChange = useCallback(
     (symbol: string, basePrice: number) => {
       const currentPrice = getPrice(symbol);
@@ -112,7 +112,7 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [getPrice]
   );
 
-  const value: PriceContextType = {
+  const value = useMemo<PriceContextType>(() => ({
     prices,
     connected,
     marketOpen,
@@ -121,7 +121,7 @@ export const PriceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     lastUpdate,
     getPrice,
     getPriceChange,
-  };
+  }), [prices, connected, marketOpen, stocks, loading, lastUpdate, getPrice, getPriceChange]);
 
   return <PriceContext.Provider value={value}>{children}</PriceContext.Provider>;
 };

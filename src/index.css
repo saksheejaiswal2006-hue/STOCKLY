@@ -49,10 +49,22 @@
   @apply bg-surface border border-outline rounded-lg transition-all duration-200;
 }
 
+.surface-container-highest {
+  @apply bg-surface-bright;
+}
+
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 .hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }

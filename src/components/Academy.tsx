@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { AcademyModule, Quiz } from '../types';
 import { cn } from '../lib/utils';
+import { LOADING_TEXTS, ACADEMY_DEFAULT_DURATION, ACADEMY_DEFAULT_QUIZ_COUNT, ACADEMY_LEVEL_TABS } from '../constants';
 import { apiClient } from '../services/apiClient';
 
 export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) => void }) {
@@ -81,7 +82,7 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
     return (
       <div className="p-8 text-center flex flex-col items-center gap-4">
         <Activity className="w-8 h-8 animate-spin text-primary" />
-        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">Loading Neural Modules...</span>
+        <span className="font-mono text-xs text-on-surface-variant uppercase tracking-widest">{LOADING_TEXTS.academy}</span>
       </div>
     );
   }
@@ -106,7 +107,7 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
               <div className="aspect-video w-full rounded-3xl overflow-hidden border border-outline/30 bg-black relative group shadow-[0_0_50px_rgba(0,0,0,0.5)]">
                  <iframe 
                    className="w-full h-full"
-                   src={selectedModule.videoUrl.replace('youtube.com', 'youtube-nocookie.com')}
+                   src={selectedModule.videoUrl?.replace('youtube.com', 'youtube-nocookie.com') || ''}
                    title="Learning Session"
                    frameBorder="0"
                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
@@ -120,7 +121,7 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
                     <span className="text-[8px] font-mono text-on-surface-variant/60 uppercase">Some videos may have embed restrictions</span>
                  </div>
                  <a 
-                   href={selectedModule.videoUrl.replace('embed/', 'watch?v=')}
+                   href={selectedModule.videoUrl?.replace('embed/', 'watch?v=') || ''}
                    target="_blank"
                    rel="noopener noreferrer"
                    className="px-4 py-2 bg-surface-container border border-outline/20 rounded-xl text-[10px] font-mono font-black text-primary uppercase tracking-widest flex items-center gap-2 hover:bg-surface-container-high transition-all active:scale-95"
@@ -140,7 +141,7 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
                    {selectedModule.level} Level
                  </span>
                  <div className="flex items-center gap-1.5 font-mono text-[9px] text-on-surface-variant font-bold uppercase tracking-widest">
-                    <Clock className="w-3 h-3" /> 12 Mins
+                    <Clock className="w-3 h-3" /> {ACADEMY_DEFAULT_DURATION}
                  </div>
               </div>
               <p className="text-xs leading-relaxed text-on-surface-variant font-medium">
@@ -165,7 +166,7 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
                    <h4 className="font-bold flex items-center gap-2">
                       <Award className="w-5 h-5 text-[#FF9500]" /> Proficiency Test
                    </h4>
-                   <span className="text-[10px] font-mono font-black text-on-surface-variant opacity-50 uppercase tracking-widest">2 Questions</span>
+                   <span className="text-[10px] font-mono font-black text-on-surface-variant opacity-50 uppercase tracking-widest">{ACADEMY_DEFAULT_QUIZ_COUNT}</span>
                 </div>
 
                 <div className="space-y-6">
@@ -227,7 +228,7 @@ export function AcademyScreen({ onNavigate }: { onNavigate?: (screen: string) =>
 
       {/* Tabs */}
       <section className="flex gap-2 overflow-x-auto no-scrollbar pb-6">
-        {(['ALL', 'Beginner', 'Intermediate', 'Advanced'] as const).map(t => (
+        {ACADEMY_LEVEL_TABS.map(t => (
           <button
             key={t}
             onClick={() => setActiveTab(t)}

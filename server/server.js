@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import { initFirebase } from './lib/firebase.js';
 import { authMiddleware } from './middleware/auth.js';
 import { tradeRouter } from './routes/trade.js';
+import { PORT, RATE_LIMIT } from './lib/config.js';
 import { marketRouter, initMarketWS } from './routes/market.js';
 import { portfolioRouter } from './routes/portfolio.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
@@ -18,23 +19,34 @@ import { alertsRouter } from './routes/alerts.js';
 
 const app = express();
 const server = http.createServer(app);
-const PORT = process.env.PORT || 4000;
+
 
 initFirebase();
 
-// CORS configuration
+// 1. FIX: Smarter CORS configuration for Android Capacitor & Network Devices
 const allowedOrigins = process.env.ALLOWED_ORIGINS 
   ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173'];
+  : [];
+
+const isLocalNetwork = (origin) => {
+  if (!origin) return true; // Allow mobile apps / curl
+  
+  // Explicitly allow Android Capacitor origins
+  if (origin === 'http://localhost' || origin === 'capacitor://localhost') return true;
+  
+  // Allow all local dev ports and network IPs (192.168.x.x, 10.x.x.x)
+  if (origin.includes('localhost') || origin.includes('127.0.0.1') || origin.includes('10.0.2.2')) return true;
+  if (origin.startsWith('http://192.168.') || origin.startsWith('http://10.')) return true;
+  
+  return allowedOrigins.includes(origin);
+};
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
-    
-    if (allowedOrigins.includes(origin)) {
+    if (isLocalNetwork(origin)) {
       callback(null, true);
     } else {
+      console.warn(`CORS Blocked: ${origin}`);
       callback(new Error('Not allowed by CORS'));
     }
   },
@@ -45,27 +57,29 @@ app.use(express.json());
 
 // Rate limiting middleware
 const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  ...RATE_LIMIT.general,
   message: { error: 'Too many requests, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 const aiLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 10, // Limit each IP to 10 requests per minute
+  ...RATE_LIMIT.ai,
   message: { error: 'AI prediction rate limit exceeded, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 const tradeLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // Limit each IP to 50 trades per 15 minutes
+  ...RATE_LIMIT.trade,
   message: { error: 'Trade rate limit exceeded, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
+});
+
+// Root Route
+app.get('/', (req, res) => {
+  res.send('Stockly API is running successfully! 🚀');
 });
 
 app.get('/health', (_, res) => res.json({ status: 'ok' }));
@@ -88,4 +102,7 @@ app.use((err, _req, res, _next) => {
 
 initMarketWS(server);
 
-server.listen(PORT, () => console.log(`Stockly API → http://localhost:${PORT}`));
+// 2. FIX: Bind to '0.0.0.0' so it accepts traffic from the Android Emulator
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Stockly API → http://0.0.0.0:${PORT}`);
+});

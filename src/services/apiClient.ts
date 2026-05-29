@@ -1,4 +1,5 @@
 import { auth } from './firebase';
+import { API_TIMEOUT_MS } from '../constants';
 
 // ============================================================================
 // Types
@@ -119,7 +120,7 @@ class ApiClient {
 
   constructor(config: { baseURL: string; timeout?: number }) {
     this.baseURL = config.baseURL;
-    this.timeout = config.timeout || 30000;
+    this.timeout = config.timeout || API_TIMEOUT_MS;
   }
 
   private async getAuthToken(): Promise<string | null> {
@@ -326,5 +327,5 @@ class ApiClient {
 
 export const apiClient = new ApiClient({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000',
-  timeout: 30000,
+  timeout: API_TIMEOUT_MS,
 });

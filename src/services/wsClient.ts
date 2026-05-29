@@ -1,3 +1,6 @@
+
+import { WS_RECONNECT_INTERVAL_MS, WS_MAX_RECONNECT_ATTEMPTS, WS_MAX_BACKOFF_MS } from '../constants';
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -31,27 +34,34 @@ class WSClient {
 
   constructor(config: WSClientConfig) {
     this.url = config.url;
-    this.reconnectInterval = config.reconnectInterval || 1000; // Start with 1 second
-    this.maxReconnectAttempts = config.maxReconnectAttempts || 5;
+    this.reconnectInterval = config.reconnectInterval || WS_RECONNECT_INTERVAL_MS;
+    this.maxReconnectAttempts = config.maxReconnectAttempts || WS_MAX_RECONNECT_ATTEMPTS;
   }
 
   /**
    * Connect to WebSocket server
    */
   connect(): void {
-    if (this.ws?.readyState === WebSocket.OPEN) {
-      console.log('WebSocket already connected');
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
 
     try {
-      console.log('Connecting to WebSocket:', this.url);
-      this.ws = new WebSocket(this.url);
+      const ws = new WebSocket(this.url);
+      this.ws = ws;
 
-      this.ws.onopen = () => this.handleOpen();
-      this.ws.onmessage = (event) => this.handleMessage(event);
-      this.ws.onclose = () => this.handleClose();
-      this.ws.onerror = (event) => this.handleError(event);
+      ws.onopen = () => {
+        if (this.ws === ws) this.handleOpen();
+      };
+      ws.onmessage = (event) => {
+        if (this.ws === ws) this.handleMessage(event);
+      };
+      ws.onclose = () => {
+        if (this.ws === ws) this.handleClose();
+      };
+      ws.onerror = (event) => {
+        if (this.ws === ws) this.handleError(event);
+      };
     } catch (error) {
       console.error('Failed to create WebSocket:', error);
       this.attemptReconnect();
@@ -70,60 +80,45 @@ class WSClient {
     }
 
     if (this.ws) {
+      this.ws.onclose = null;
       this.ws.close();
       this.ws = null;
     }
 
     this.reconnectAttempts = 0;
-    console.log('WebSocket disconnected');
   }
 
   /**
    * Subscribe to price updates
-   * @returns Unsubscribe function
    */
   subscribe(callback: PriceUpdateCallback): () => void {
     this.listeners.add(callback);
 
-    // Auto-connect when first subscriber is added
     if (this.listeners.size === 1 && !this.ws) {
       this.connect();
     }
 
-    // Return unsubscribe function
     return () => {
       this.listeners.delete(callback);
-
-      // Auto-disconnect when last subscriber is removed
       if (this.listeners.size === 0) {
         this.disconnect();
       }
     };
   }
 
-  /**
-   * Handle WebSocket open event
-   */
   private handleOpen(): void {
-    console.log('WebSocket connected');
-    this.reconnectAttempts = 0; // Reset reconnect counter on successful connection
+    this.reconnectAttempts = 0;
     this.isIntentionalClose = false;
   }
 
-  /**
-   * Handle WebSocket message event
-   */
   private handleMessage(event: MessageEvent): void {
     try {
       const update: PriceUpdate = JSON.parse(event.data);
 
-      // Validate message format
       if (!update.type || !update.data) {
-        console.warn('Invalid WebSocket message format:', event.data);
         return;
       }
 
-      // Notify all listeners
       this.listeners.forEach((callback) => {
         try {
           callback(update);
@@ -136,30 +131,18 @@ class WSClient {
     }
   }
 
-  /**
-   * Handle WebSocket close event
-   */
   private handleClose(): void {
-    console.log('WebSocket closed');
     this.ws = null;
 
-    // Only attempt reconnect if not intentionally closed and have listeners
     if (!this.isIntentionalClose && this.listeners.size > 0) {
       this.attemptReconnect();
     }
   }
 
-  /**
-   * Handle WebSocket error event
-   */
   private handleError(event: Event): void {
     console.error('WebSocket error:', event);
-    // Don't attempt reconnect here - wait for close event
   }
 
-  /**
-   * Attempt to reconnect with exponential backoff
-   */
   private attemptReconnect(): void {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
       console.error('Max reconnection attempts reached');
@@ -168,23 +151,15 @@ class WSClient {
 
     this.reconnectAttempts++;
     
-    // Exponential backoff: 1s, 2s, 4s, 8s, 16s
     const delay = this.reconnectInterval * Math.pow(2, this.reconnectAttempts - 1);
-    const maxDelay = 30000; // Cap at 30 seconds
+    const maxDelay = WS_MAX_BACKOFF_MS;
     const actualDelay = Math.min(delay, maxDelay);
-
-    console.log(
-      `Reconnecting in ${actualDelay}ms... (${this.reconnectAttempts}/${this.maxReconnectAttempts})`
-    );
 
     this.reconnectTimer = setTimeout(() => {
       this.connect();
     }, actualDelay);
   }
 
-  /**
-   * Get current connection state
-   */
   isConnected(): boolean {
     return this.ws?.readyState === WebSocket.OPEN;
   }
@@ -194,8 +169,12 @@ class WSClient {
 // Singleton Instance
 // ============================================================================
 
+// Dynamically grab the correct IP or localhost depending on where the app is opened
+const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+const dynamicWsUrl = `ws://${host}:4000/ws/market`;
+
 export const wsClient = new WSClient({
-  url: import.meta.env.VITE_WS_URL || 'ws://localhost:4000/ws/market',
-  reconnectInterval: 1000,
-  maxReconnectAttempts: 5,
+  url: import.meta.env.VITE_WS_URL || dynamicWsUrl,
+  reconnectInterval: WS_RECONNECT_INTERVAL_MS,
+  maxReconnectAttempts: WS_MAX_RECONNECT_ATTEMPTS,
 });
